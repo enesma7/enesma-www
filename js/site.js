@@ -88,7 +88,7 @@
             '<p class="tag">Underpromise &amp; Overdeliver</p>' +
             '<div class="eho">' +
               '<img src="' + url("assets/eho-white.png") + '" alt="Equal Housing Opportunity" width="421" height="446">' +
-              "<span>DRE# 01926362</span>" +
+              "<span>DRE# 02452262</span>" +
             "</div>" +
           "</div>" +
           "<div>" +
