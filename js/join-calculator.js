@@ -1,8 +1,9 @@
 /* Agent earnings calculator for /join/.
    Same math as enesma-calculators join-calculator.html
    at 6b390e57639c1900e746dcfda96665d6c68d6ac0.
-   ENESMA terms confirmed by Enrique 2026-10-16:
-   80% split, $10,000 annual cap, $200 admin fee per deal, no monthly fee. */
+   ENESMA terms confirmed by Enrique 2026-10-16, E&O updated 2026-12-03:
+   80% split, $10,000 annual cap, $200 admin fee per deal, no monthly fee,
+   $850 E&O per year, charged only when there is at least one transaction. */
 (function () {
   var root = document.getElementById("join-calculator");
   if (!root) return;
@@ -12,7 +13,7 @@
     cap: 10000,
     monthly: 0,
     txnFee: 200,
-    desk: 0, eoTxn: 0, eoYear: 0, tech: 0, review: 0,
+    desk: 0, eoTxn: 0, eoYear: 850, tech: 0, review: 0,
     franPct: 0, franCap: 0, annual: 0, marketing: 0, postCap: 0,
     benefit: 0,
     capNote: "Cap resets on your anniversary date"
@@ -74,7 +75,7 @@
       perDeal += n(b.txnFee) + n(b.eoTxn) + n(b.review);
       if (capped) post += n(b.postCap);
     }
-    var rec = 12 * (n(b.monthly) + n(b.desk) + n(b.tech) + n(b.marketing)) + n(b.eoYear) + n(b.annual);
+    var rec = 12 * (n(b.monthly) + n(b.desk) + n(b.tech) + n(b.marketing)) + (T >= 1 ? n(b.eoYear) : 0) + n(b.annual);
     var cost = split + fran + perDeal + post + rec;
     var gci = g * T;
     return {
@@ -117,8 +118,9 @@
             inp(1, "split", "Your Split (%)", b.split) +
             fx("Annual Cap", money(ENESMA.cap)) +
             fx("Admin Fee", money(ENESMA.txnFee), "Per Transaction") +
+            fx("E&O Insurance", money(ENESMA.eoYear), "Per Year") +
             fx("Monthly Fee", ENESMA.monthly ? money(ENESMA.monthly) : "$0", "None") +
-          '</div><p class="lock">Cap, admin fee and monthly fee are fixed ENESMA terms.</p>'
+          '</div><p class="lock">Cap, admin fee, E&O and monthly fee are fixed ENESMA terms.</p>'
         : '<div class="f">' + (fl ? MAIN_FLAT : MAIN).map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") + "</div>" +
           '<details><summary>More Fees</summary><div class="f">' +
             MORE.map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") +
@@ -172,7 +174,7 @@
         "<div><span>Franchise / Royalty</span><span>" + money(r.fran) + "</span></div>" +
         "<div><span>Per-Deal Fees (Txn, E&amp;O, Review)</span><span>" + money(r.perDeal) + "</span></div>" +
         "<div><span>Post-Cap Fees</span><span>" + money(r.post) + "</span></div>" +
-        "<div><span>Monthly &amp; Annual Fees</span><span>" + money(r.rec) + "</span></div>" +
+        "<div><span>Monthly, Annual &amp; E&amp;O Fees</span><span>" + money(r.rec) + "</span></div>" +
         "<div><span>Total Costs</span><span>" + money(r.cost) + "</span></div>" +
         "<div><span>Other Annual Benefit</span><span>+" + money(r.benefit) + "</span></div>" +
         '<div class="tot"><span>You Keep</span><span>' + money(r.net) + "</span></div>" +
