@@ -20,7 +20,6 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 | `/agents/` | Live roster from the public feed, with `data/roster.json` as the fallback |
 | `/agents/profile/?a=<slug>` | Profile for an agent who does not have a static folder yet |
 | `/agents/enrique-esparza/` | Broker page. Hydrates from the feed. Direct line (909) 212-2994 |
-| `/agents/lilia-amador/` | Agent page. Hydrates from the feed |
 | `/join/` | Join the team. The earnings calculator sits under the copy, with Join Today above and below |
 | `/contact/` | Office line (909) 566-0505 and enrique@enesmabroker.com |
 
