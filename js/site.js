@@ -296,12 +296,12 @@
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
-    var pre = v._heroArmed ? "auto" : "metadata";
-    v.preload = pre;
+    v.preload = "auto";
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    v.setAttribute("preload", pre);
+    v.setAttribute("preload", "auto");
+    v.removeAttribute("poster");
   }
 
   function watchGesture(v) {
@@ -559,9 +559,6 @@
       el.autoplay = false;
       el.removeAttribute("autoplay");
       if (el._heroSrc === src && el.getAttribute("src")) return;
-      el._heroArmed = true;
-      prepHeroVideo(el);
-      el.removeAttribute("poster");
       el._heroSrc = src;
       el.src = src;
       el.addEventListener("loadeddata", function parkFrame() {
@@ -649,8 +646,6 @@
         next.removeEventListener("playing", onPlaying);
         try { next.pause(); } catch (e) {}
         restack();
-        // The next clip is still loading: try again so the hero never stalls.
-        if (slots[active].ended) setTimeout(goNext, 1000);
       }, 1200);
     }
     for (var i = 0; i < slots.length; i++) {
@@ -671,22 +666,8 @@
         });
       })(slots[i]);
     }
-    if (!slots[1].getAttribute("src")) {
-      // Second clip: start loading only once the first one is playing.
-      var armSecond = function () {
-        if (slots[1].getAttribute("src")) return;
-        arm(slots[1], clips[clipAt[1]]);
-      };
-      var first = slots[0];
-      var onFirstTime = function () {
-        if (first.currentTime < 1.5 && !(isFinite(first.duration) && first.currentTime > first.duration * 0.4)) return;
-        first.removeEventListener("timeupdate", onFirstTime);
-        armSecond();
-      };
-      first.addEventListener("timeupdate", onFirstTime);
-      first.addEventListener("ended", armSecond);
-      first.addEventListener("error", armSecond);
-    } else {
+    if (!slots[1].getAttribute("src")) arm(slots[1], clips[clipAt[1]]);
+    else {
       (function (el) {
         function park() {
           if (el.classList.contains("over")) return;
@@ -764,8 +745,6 @@
     var footerSlot = document.getElementById("site-footer");
     if (headerSlot) headerSlot.innerHTML = headerHtml();
     if (footerSlot) footerSlot.innerHTML = footerHtml();
-    bindHero();
-    bindPromo();
 
     var btn = document.querySelector(".menu-btn");
     var top = document.querySelector(".top");
@@ -814,11 +793,25 @@
   }
   window.addEventListener("enesma-roster", refreshAgentMenu);
 
+  function whenDomReady(fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
+    else fn();
+  }
+
   function start() {
     // The header and footer paint at once from whatever roster is on hand.
     // The Agents menu is refreshed when the roster (cache, local or live) arrives.
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-    else boot();
+    whenDomReady(boot);
+    // Hero and promo video binding runs exactly as before: after the roster chain settles.
+    var mediaDone = false;
+    function media() {
+      if (mediaDone) return;
+      mediaDone = true;
+      whenDomReady(function () { bindHero(); bindPromo(); });
+    }
+    var ready = window.ENESMA_ROSTER_READY;
+    if (ready && ready.then) ready.then(media, media);
+    else media();
   }
 
   maybePlayIntro();
