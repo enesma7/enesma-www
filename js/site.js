@@ -65,7 +65,7 @@
     return (
       '<header class="top">' +
         '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-          '<img src="' + url("assets/logo-white.png") + '" alt="" width="1600" height="369">' +
+          '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
         "</a>" +
         '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">' +
           "<span></span><span></span><span></span>" +
@@ -83,7 +83,7 @@
         '<div class="foot">' +
           '<div class="foot-brand">' +
             '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-              '<img src="' + url("assets/logo-white.png") + '" alt="" width="1600" height="369">' +
+              '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
             "</a>" +
             '<p class="tag">Underpromise &amp; Overdeliver</p>' +
             '<div class="eho">' +
@@ -137,7 +137,7 @@
     if (caret) caret.setAttribute("aria-expanded", "false");
   }
 
-  var INTRO_MS = 3000;
+  var INTRO_MS = 1500;
   var introToken = 0;
 
   function introSeen() {
@@ -160,6 +160,10 @@
   function maybePlayIntro() {
     var page = (document.body && document.body.getAttribute("data-page")) || "";
     if (page !== "home") return;
+    if (window.__enesmaIntroSkip) {
+      clearIntroPending();
+      return;
+    }
     if (introSeen()) {
       clearIntroPending();
       return;
@@ -219,7 +223,7 @@
     document.addEventListener("keydown", onKey);
     safety = setTimeout(finish, INTRO_MS + 700);
     var started = false;
-    setTimeout(function () { if (!started) finish(); }, 1200);
+    setTimeout(function () { if (!started) finish(); }, 700);
     function playMark() {
       started = true;
       var start = 0;
@@ -292,12 +296,12 @@
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
-    v.preload = "auto";
+    var pre = v._heroArmed ? "auto" : "metadata";
+    v.preload = pre;
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    v.setAttribute("preload", "auto");
-    v.removeAttribute("poster");
+    v.setAttribute("preload", pre);
   }
 
   function watchGesture(v) {
@@ -555,6 +559,9 @@
       el.autoplay = false;
       el.removeAttribute("autoplay");
       if (el._heroSrc === src && el.getAttribute("src")) return;
+      el._heroArmed = true;
+      prepHeroVideo(el);
+      el.removeAttribute("poster");
       el._heroSrc = src;
       el.src = src;
       el.addEventListener("loadeddata", function parkFrame() {
@@ -642,6 +649,8 @@
         next.removeEventListener("playing", onPlaying);
         try { next.pause(); } catch (e) {}
         restack();
+        // The next clip is still loading: try again so the hero never stalls.
+        if (slots[active].ended) setTimeout(goNext, 1000);
       }, 1200);
     }
     for (var i = 0; i < slots.length; i++) {
@@ -662,8 +671,22 @@
         });
       })(slots[i]);
     }
-    if (!slots[1].getAttribute("src")) arm(slots[1], clips[clipAt[1]]);
-    else {
+    if (!slots[1].getAttribute("src")) {
+      // Second clip: start loading only once the first one is playing.
+      var armSecond = function () {
+        if (slots[1].getAttribute("src")) return;
+        arm(slots[1], clips[clipAt[1]]);
+      };
+      var first = slots[0];
+      var onFirstTime = function () {
+        if (first.currentTime < 1.5 && !(isFinite(first.duration) && first.currentTime > first.duration * 0.4)) return;
+        first.removeEventListener("timeupdate", onFirstTime);
+        armSecond();
+      };
+      first.addEventListener("timeupdate", onFirstTime);
+      first.addEventListener("ended", armSecond);
+      first.addEventListener("error", armSecond);
+    } else {
       (function (el) {
         function park() {
           if (el.classList.contains("over")) return;
@@ -773,20 +796,29 @@
       if (top.classList.contains("nav-open") && !top.contains(event.target)) setOpen(top, btn, false);
       if (drop && drop.classList.contains("open") && !drop.contains(event.target)) closeDrop(top);
     });
-    var links = top.querySelectorAll(".nav a");
-    for (var i = 0; i < links.length; i++) {
-      links[i].addEventListener("click", function () { setOpen(top, btn, false); });
+    var navBox = top.querySelector(".nav");
+    if (navBox) {
+      navBox.addEventListener("click", function (event) {
+        var t = event.target;
+        while (t && t !== navBox) {
+          if (t.tagName === "A") { setOpen(top, btn, false); return; }
+          t = t.parentNode;
+        }
+      });
     }
   }
 
+  function refreshAgentMenu() {
+    var menu = document.getElementById("agents-menu");
+    if (menu) menu.innerHTML = agentMenu();
+  }
+  window.addEventListener("enesma-roster", refreshAgentMenu);
+
   function start() {
-    function go() {
-      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-      else boot();
-    }
-    var ready = window.ENESMA_ROSTER_READY;
-    if (ready && ready.then) ready.then(go, go);
-    else go();
+    // The header and footer paint at once from whatever roster is on hand.
+    // The Agents menu is refreshed when the roster (cache, local or live) arrives.
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
   }
 
   maybePlayIntro();

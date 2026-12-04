@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=12`. `site.js` is `?v=10`. `agents.js` is `?v=6`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=12`. `site.js` is `?v=12`. `agents.js` is `?v=7`.
 
 ## Pages
 
@@ -31,7 +31,7 @@ Profiles share one template. Append one object to the `agents` array in `data/ro
 
 ## Roster feed
 
-`data/roster-feed.json` points `feedUrl` at the shared public roster. The browser GETs that URL and follows redirects. If the GET fails because of CORS, it POSTs `{"action":"publicAgents"}` as `text/plain;charset=utf-8`. A successful list is kept in `sessionStorage` for two minutes.
+`data/roster-feed.json` points `feedUrl` at the shared public roster. The browser GETs that URL and follows redirects. If the GET fails because of CORS, it POSTs `{"action":"publicAgents"}` as `text/plain;charset=utf-8`. A successful list is kept in `localStorage` for 24 hours and used at once on the next visit. The page never waits on the feed: the header and footer paint immediately, the Agents menu and roster use the saved copy (or `data/roster.json` on a first visit), and the live feed is fetched in the background (when the saved copy is over two minutes old) and swapped in when it returns.
 
 The site uses `data/roster.json` when the feed fails, times out after about six seconds, returns `ok: false`, or returns no agents. A slug that is missing from a successful feed shows “Agent Not Found” and a link back to the roster. It does not keep the old profile.
 

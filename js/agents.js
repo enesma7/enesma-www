@@ -252,6 +252,8 @@
     return "";
   }
 
+  var missingPending = false;
+
   function mount() {
     var body = document.body;
     if (!body) return;
@@ -261,6 +263,7 @@
     if ((slug || profileRoute) && main) {
       var agent = slug ? bySlug(slug) : null;
       if (!agent) {
+        if (!window.ENESMA_ROSTER_FINAL) { missingPending = true; return; }
         document.title = "Agent Not Found · ENESMA Realty";
         main.innerHTML = missingHtml();
         return;
@@ -405,31 +408,66 @@
     return "agents/profile/?a=" + encodeURIComponent(slug);
   }
 
+  var lastSig = null;
+
   function publish(list) {
     window.ENESMA_AGENTS = (list || []).map(function (agent) {
       agent.pageHref = agentHref(agent.slug);
       return agent;
     });
-    whenDom(mount);
+    var sig = JSON.stringify(window.ENESMA_AGENTS) + JSON.stringify(window.ENESMA_STATIC_SLUGS || {});
+    if (sig !== lastSig) {
+      lastSig = sig;
+      whenDom(mount);
+      try { window.dispatchEvent(new Event("enesma-roster")); } catch (e) {}
+    }
     return window.ENESMA_AGENTS;
   }
 
+  function markFinal() {
+    window.ENESMA_ROSTER_FINAL = true;
+    if (missingPending) {
+      missingPending = false;
+      whenDom(mount);
+    }
+  }
+
+  /* The saved roster is used straight away for up to 24 hours. The live feed
+     is then fetched in the background (when the saved copy is over two
+     minutes old) and the page updates when it returns. The header never
+     waits on the feed. */
   var CACHE_KEY = "enesma_public_roster";
-  var CACHE_MS = 2 * 60 * 1000;
+  var CACHE_MS = 24 * 60 * 60 * 1000;
+  var REFRESH_MS = 2 * 60 * 1000;
 
   function readCache() {
-    try {
-      var parsed = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (!parsed || !parsed.at || !parsed.agents || !parsed.agents.length) return null;
-      if (Date.now() - parsed.at > CACHE_MS) return null;
-      return parsed.agents.map(normalizeAgent).filter(Boolean);
-    } catch (e) { return null; }
+    var stores = [];
+    try { stores.push(window.localStorage); } catch (e) {}
+    try { stores.push(window.sessionStorage); } catch (e) {}
+    for (var i = 0; i < stores.length; i++) {
+      try {
+        var parsed = JSON.parse(stores[i].getItem(CACHE_KEY) || "null");
+        if (!parsed || !parsed.at || !parsed.agents || !parsed.agents.length) continue;
+        if (Date.now() - parsed.at > CACHE_MS) continue;
+        var list = parsed.agents.map(normalizeAgent).filter(Boolean);
+        if (!list.length) continue;
+        return { at: parsed.at, list: list, slugs: parsed.slugs || [] };
+      } catch (e) {}
+    }
+    return null;
   }
 
   function writeCache(list) {
-    try {
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), agents: list }));
-    } catch (e) {}
+    var slugs = Object.keys(window.ENESMA_STATIC_SLUGS || {});
+    var data = JSON.stringify({ at: Date.now(), agents: list, slugs: slugs });
+    try { window.localStorage.setItem(CACHE_KEY, data); } catch (e) {}
+    try { window.sessionStorage.removeItem(CACHE_KEY); } catch (e) {}
+  }
+
+  function setSlugs(known) {
+    var map = {};
+    for (var i = 0; i < (known || []).length; i++) map[String(known[i] || "").toLowerCase()] = true;
+    window.ENESMA_STATIC_SLUGS = map;
   }
 
   function loadLocal() {
@@ -453,18 +491,35 @@
   var localOnly = root() + "data/roster.json";
   window.ENESMA_AGENTS = window.ENESMA_AGENTS || [];
   window.ENESMA_STATIC_SLUGS = window.ENESMA_STATIC_SLUGS || {};
+  window.ENESMA_ROSTER_FINAL = false;
+
+  var cached = readCache();
+  if (cached) {
+    setSlugs(cached.slugs);
+    publish(cached.list);
+  }
+
   window.ENESMA_ROSTER_READY = loadJson(root() + "data/roster-feed.json", 6000).catch(function () {
     return { feedUrl: "" };
   }).then(function (cfg) {
-    window.ENESMA_STATIC_SLUGS = {};
-    var known = (cfg && cfg.staticSlugs) || [];
-    for (var i = 0; i < known.length; i++) window.ENESMA_STATIC_SLUGS[String(known[i] || "").toLowerCase()] = true;
+    setSlugs((cfg && cfg.staticSlugs) || []);
     var feed = String((cfg && cfg.feedUrl) || "").trim();
-    if (!feed || feed === localOnly) return loadLocal();
-    var cached = readCache();
-    if (cached && cached.length) return publish(cached);
-    return loadRemote(feed).catch(function () { return loadLocal(); });
+    if (cached) publish(cached.list);
+    if (!feed || feed === localOnly) {
+      return (cached ? Promise.resolve(window.ENESMA_AGENTS) : loadLocal()).then(function (r) { markFinal(); return r; });
+    }
+    if (cached) {
+      if (Date.now() - cached.at < REFRESH_MS) { markFinal(); return window.ENESMA_AGENTS; }
+      loadRemote(feed).catch(function () {}).then(markFinal);
+      return window.ENESMA_AGENTS;
+    }
+    // First visit: show the local roster now, then swap in the live feed.
+    return loadLocal().catch(function () { return publish([]); }).then(function (r) {
+      loadRemote(feed).catch(function () {}).then(markFinal);
+      return r;
+    });
   }).catch(function () {
-    return publish([]);
+    markFinal();
+    return publish(cached ? cached.list : []);
   });
 })();

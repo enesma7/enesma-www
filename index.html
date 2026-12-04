@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" as="video" href="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2" type="video/mp4">
+  <link rel="preload" as="script" href="js/agents.js?v=7">
+  <link rel="preload" as="script" href="js/site.js?v=12">
   <link rel="stylesheet" href="css/site.css?v=12">
   <style>
     html, body { margin: 0; background: #fbfbfb; }
@@ -25,7 +26,21 @@
       try {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       } catch (e) {}
-      document.documentElement.classList.add("brand-intro-pending");
+      var root = document.documentElement;
+      root.classList.add("brand-intro-pending");
+      // Failsafes: never leave the page hidden if the scripts are slow or fail.
+      setTimeout(function () {
+        if (!root.classList.contains("brand-intro-pending")) return;
+        if (!document.querySelector(".brand-intro")) {
+          window.__enesmaIntroSkip = true;
+          root.classList.remove("brand-intro-pending");
+        }
+      }, 900);
+      setTimeout(function () {
+        var el = document.querySelector(".brand-intro");
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        root.classList.remove("brand-intro-pending");
+      }, 3500);
     })();
   </script>
   <title>ENESMA Realty</title>
@@ -55,11 +70,11 @@
   <main id="main">
     <section class="home-hero">
       <div class="hero-videos" aria-hidden="true">
-        <video class="over on" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2"></video>
-        <video class="under" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-02-hollywood.mp4?v=2"></video>
+        <video class="over on" autoplay muted loop playsinline webkit-playsinline preload="metadata" poster="assets/hero/hero-01-poster.webp" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2"></video>
+        <video class="under" muted playsinline webkit-playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
       </div>
       <div class="hero-lockup">
-        <img class="hero-logo" src="assets/logo-white.png" width="1600" height="369" alt="ENESMA Realty">
+        <img class="hero-logo" src="assets/logo-white.webp" width="1600" height="369" alt="ENESMA Realty">
         <p class="hero-kicker"><span>Southern California</span> <span>Real Estate</span></p>
         <div class="gold-rule" aria-hidden="true"></div>
         <p class="hero-slogan">Underpromise &amp; Overdeliver</p>
@@ -69,34 +84,34 @@
     <section class="home-tiles" aria-label="Start here">
       <div class="tile-grid">
         <a class="tile" href="buy/">
-          <img src="assets/tiles/buy.jpg" width="1400" height="788" alt="">
+          <img src="assets/tiles/buy.jpg" width="1400" height="788" alt="" loading="lazy" decoding="async">
           <span class="cap"><span class="dash" aria-hidden="true"></span><h2>Buy a Property</h2><p>Search, tour &amp; win the right home</p></span>
         </a>
         <a class="tile" href="sell/">
-          <img src="assets/tiles/sell.jpg" width="1400" height="788" alt="">
+          <img src="assets/tiles/sell.jpg" width="1400" height="788" alt="" loading="lazy" decoding="async">
           <span class="cap"><span class="dash" aria-hidden="true"></span><h2>Sell a Property</h2><p>Pricing, marketing &amp; a smooth close</p></span>
         </a>
         <a class="tile" href="refinance/">
-          <img src="assets/tiles/refinance.jpg" width="1400" height="1050" alt="">
+          <img src="assets/tiles/refinance.jpg" width="1400" height="1050" alt="" loading="lazy" decoding="async">
           <span class="cap"><span class="dash" aria-hidden="true"></span><h2>Refinance</h2><p>Explore your options with a licensed loan officer</p></span>
         </a>
         <a class="tile tile-join" href="join/">
-          <img src="assets/tiles/join.jpg" width="1280" height="720" alt="">
+          <img src="assets/tiles/join.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async">
           <span class="cap"><span class="dash" aria-hidden="true"></span><h2>Join Our Team</h2><p>For agents considering ENESMA Realty</p></span>
         </a>
         <a class="tile" href="agents/">
-          <img src="assets/tiles/agents.jpg" width="1400" height="788" alt="">
+          <img src="assets/tiles/agents.jpg" width="1400" height="788" alt="" loading="lazy" decoding="async">
           <span class="cap"><span class="dash" aria-hidden="true"></span><h2>Meet Our Agents</h2><p>Agents Across California</p></span>
         </a>
         <a class="tile" href="contact/">
-          <img src="assets/tiles/contact.jpg" width="1400" height="788" alt="">
+          <img src="assets/tiles/contact.jpg" width="1400" height="788" alt="" loading="lazy" decoding="async">
           <span class="cap"><span class="dash" aria-hidden="true"></span><h2>Contact Us</h2><p>enrique@enesmabroker.com</p></span>
         </a>
       </div>
     </section>
   </main>
   <div id="site-footer"></div>
-  <script src="js/agents.js?v=6"></script>
-  <script src="js/site.js?v=11"></script>
+  <script src="js/agents.js?v=7"></script>
+  <script src="js/site.js?v=12"></script>
 </body>
 </html>
