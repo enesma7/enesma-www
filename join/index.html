@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" as="video" href="../assets/promo/enesma-platform.mp4?v=2" type="video/mp4" fetchpriority="high">
+  <link rel="preload" as="script" href="../js/agents.js?v=7">
+  <link rel="preload" as="script" href="../js/site.js?v=12">
   <style>
     html, body { margin: 0; background: #fbfbfb; color: #000007; font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; }
     #site-header { min-height: 64px; background: #000007; }
@@ -13,6 +14,8 @@
     .promo-bleed { margin: 0; background: #000007; }
     .promo-bleed video { display: block; width: 100%; height: auto; background: #000007; }
   </style>
+  <link rel="stylesheet" href="../css/site.css?v=12">
+  <link rel="stylesheet" href="../css/join-calculator.css?v=1">
   <title>Join Our Team · ENESMA Realty</title>
   <meta name="description" content="ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business.">
   <meta name="theme-color" content="#000007">
@@ -45,7 +48,7 @@
       <div class="red-fade" aria-hidden="true"></div>
     </section>
     <figure class="promo promo-bleed">
-      <video id="join-promo" controls autoplay muted loop playsinline webkit-playsinline preload="auto" fetchpriority="high" data-autoplay src="../assets/promo/enesma-platform.mp4?v=2" width="1280" height="720" aria-label="The ENESMA Platform">
+      <video id="join-promo" controls autoplay muted loop playsinline webkit-playsinline preload="metadata" poster="../assets/promo/enesma-platform.jpg" data-autoplay src="../assets/promo/enesma-platform.mp4?v=2" width="1280" height="720" aria-label="The ENESMA Platform">
         <a href="../assets/promo/enesma-platform.mp4?v=2">Watch the ENESMA Platform Video</a>
       </video>
       <script>
@@ -60,8 +63,6 @@
         })();
       </script>
     </figure>
-    <link rel="stylesheet" href="../css/site.css?v=12">
-    <link rel="stylesheet" href="../css/join-calculator.css?v=1">
     <section class="page-body">
       <div class="shell">
         <div class="cta-wrap cta-top">
@@ -94,8 +95,8 @@
     </section>
   </main>
   <div id="site-footer"></div>
-  <script src="../js/agents.js?v=6"></script>
-  <script src="../js/site.js?v=11"></script>
+  <script src="../js/agents.js?v=7"></script>
+  <script src="../js/site.js?v=12"></script>
   <script src="../js/join-calculator.js?v=2"></script>
 </body>
 </html>
