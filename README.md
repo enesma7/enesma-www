@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=12`. `site.js` is `?v=13`. `agents.js` is `?v=7`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=13`. `site.js` is `?v=14`. `agents.js` is `?v=8`. Tile and agent images are served as WebP (`-560/-840/-1120` widths for tiles) inside `<picture>` with the original JPG/PNG as fallback, and carry `?v=1`. `sw.js` (registered from `js/site.js` after load) caches pages network-first, images/CSS/JS cache-first or stale-while-revalidate; it never touches video, Range or cross-origin requests. Bump `VERSION` in `sw.js` and the `?v=` numbers when an asset changes.
 
 ## Pages
 

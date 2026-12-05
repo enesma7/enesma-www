@@ -59,13 +59,18 @@
     );
   }
 
+  /* Logo markup. Versioned URL so a new logo shows right after a deploy. */
+  function logoImg() {
+    return '<img src="' + url("assets/logo-white.webp?v=1") + '" alt="" width="1600" height="369">';
+  }
+
   function headerHtml() {
     var page = (document.body && document.body.getAttribute("data-page")) || "";
     var links = NAV.map(function (item) { return navItem(item, page); }).join("");
     return (
       '<header class="top">' +
         '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-          '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
+          logoImg() +
         "</a>" +
         '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">' +
           "<span></span><span></span><span></span>" +
@@ -83,7 +88,7 @@
         '<div class="foot">' +
           '<div class="foot-brand">' +
             '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-              '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
+              logoImg() +
             "</a>" +
             '<p class="tag">Underpromise &amp; Overdeliver</p>' +
             '<div class="eho">' +
@@ -817,4 +822,46 @@
   maybePlayIntro();
   startMedia();
   start();
+})();
+
+/* Tile photos fade in when they finish loading (final look is unchanged).
+   Images that are already loaded are never touched. Failsafe at 4s. */
+(function () {
+  function whenReady(fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
+    else fn();
+  }
+  whenReady(function () {
+    var imgs = document.querySelectorAll(".tile img");
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        if (img.complete) return;
+        img.classList.add("img-fade");
+        var done = function () {
+          img.removeEventListener("load", show);
+          img.removeEventListener("error", done);
+          img.classList.remove("img-fade", "img-in");
+        };
+        var show = function () {
+          img.classList.add("img-in");
+          setTimeout(done, 600);
+        };
+        img.addEventListener("load", show);
+        img.addEventListener("error", done);
+        setTimeout(done, 4000);
+      })(imgs[i]);
+    }
+  });
+})();
+
+/* Service worker (images, CSS/JS and pages cache). Registered after load.
+   Never touches video or Range requests (see sw.js). Skipped on 404.html. */
+(function () {
+  if (!("serviceWorker" in navigator) || !document.body || !document.body.hasAttribute("data-root")) return;
+  var base = document.body.getAttribute("data-root");
+  function register() {
+    try { navigator.serviceWorker.register(base + "sw.js").catch(function () {}); } catch (e) {}
+  }
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register);
 })();
