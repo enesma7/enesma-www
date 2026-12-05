@@ -448,6 +448,9 @@ body.nav-lock { overflow: hidden; }
   object-fit: cover;
 }
 .tile-join img { object-position: 22% center; }
+picture { display: contents; }
+.tile img.img-fade { opacity: 0; }
+.tile img.img-fade.img-in { opacity: 1; transition: opacity 0.3s ease; }
 .tile::after {
   content: "";
   position: absolute;
@@ -685,7 +688,8 @@ body.nav-lock { overflow: hidden; }
   max-width: 760px;
   margin: 0 auto;
 }
-.agent > img {
+.agent > img,
+.agent > picture > img {
   width: min(260px, 72vw);
   max-width: 260px;
   aspect-ratio: 1 / 1;

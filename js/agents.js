@@ -89,6 +89,19 @@
     return root() + value;
   }
 
+  /* Agent photo. The bundled Enrique photo has WebP copies; other photos
+     (remote or later uploads) stay a plain <img>. */
+  var WEBP_PHOTOS = { "assets/agents/enrique.jpg": "assets/agents/enrique" };
+  function photoHtml(a, lazy) {
+    var src = esc(resolveImg(a.img));
+    var attrs = ' width="700" height="700" alt="Portrait of ' + esc(a.name) + '"' + (lazy ? ' loading="lazy" decoding="async"' : "");
+    var stem = WEBP_PHOTOS[String(a.img || "")];
+    if (!stem) return '<img src="' + src + '"' + attrs + ">";
+    var b = root() + stem;
+    return '<picture><source type="image/webp" srcset="' + b + '-440.webp?v=1 440w, ' + b + '-700.webp?v=1 700w" sizes="260px">' +
+      '<img src="' + root() + String(a.img) + '?v=1"' + attrs + "></picture>";
+  }
+
   function contactHtml(a) {
     var bits = [];
     var tel = a.phone ? telHref(a.phone) : "";
@@ -108,7 +121,7 @@
         '<div class="shell">' +
           '<p class="back"><a href="' + base + 'agents/">All Agents</a></p>' +
           '<article class="agent">' +
-            '<img src="' + esc(resolveImg(a.img)) + '" width="700" height="700" alt="Portrait of ' + esc(a.name) + '">' +
+            photoHtml(a, false) +
             '<div class="agent-body">' +
               '<div class="agent-info">' +
                 '<p class="agent-kicker">Agent</p>' +
@@ -126,14 +139,15 @@
     );
   }
 
-  function rosterCard(a) {
+  function rosterCard(a, i) {
+    var lazy = i >= 4;
     var href = esc(root() + (a.pageHref || ("agents/" + a.slug + "/")));
     var langs = a.languages || [];
     var phone = a.phone ? '<p class="agent-line">' + esc(a.phone) + "</p>" : "";
     var email = a.email ? '<p class="agent-line">' + esc(a.email) + "</p>" : "";
     return (
       '<a class="agent-card" href="' + href + '" data-name="' + esc(a.name) + '" data-languages="' + esc(langs.join("|")) + '">' +
-        '<img src="' + esc(resolveImg(a.img)) + '" width="700" height="700" alt="Portrait of ' + esc(a.name) + '">' +
+        photoHtml(a, lazy) +
         "<h2>" + esc(a.name) + "</h2>" +
         '<p class="agent-role">' + esc(a.role) + " · DRE# " + esc(a.dre) + "</p>" +
         phone +
@@ -143,7 +157,7 @@
   }
 
   function rosterHtml() {
-    return (window.ENESMA_AGENTS || []).map(rosterCard).join("");
+    return (window.ENESMA_AGENTS || []).map(function (a, i) { return rosterCard(a, i); }).join("");
   }
 
   function applyRosterFilter() {
