@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=12`. `site.js` is `?v=13`. `agents.js` is `?v=7`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=13`. `site.js` is `?v=13`. `agents.js` is `?v=8`.
 
 ## Pages
 
@@ -27,15 +27,19 @@ Shared header and footer live in `js/site.js`. The header is a sticky black bar.
 
 ## Adding an agent
 
-Profiles share one template. Append one object to the `agents` array in `data/roster.json` (photo, name, contact, `languages`, socials, Zillow bio). Then copy `agents/enrique-esparza/index.html` to `agents/<slug>/index.html`, set `data-agent` to that slug, and update the title. The roster, the language filter, and the Agents menu pick up the new entry. Do not invent a bio.
+Add the agent in the Agent Hub. The public roster, the Agents menu, and every profile render from that feed. A static folder is optional: copy `agents/enrique-esparza/index.html` to `agents/<slug>/index.html`, set `data-agent` to that slug, update the title, and add the slug to `staticSlugs` in `data/roster-feed.json`. Do not invent a bio. `data/roster.json` is only the emergency fallback when the feed cannot be used.
 
 ## Roster feed
 
-`data/roster-feed.json` points `feedUrl` at the shared public roster. The browser GETs that URL and follows redirects. If the GET fails because of CORS, it POSTs `{"action":"publicAgents"}` as `text/plain;charset=utf-8`. A successful list is kept in `localStorage` for 24 hours and used at once on the next visit. The page never waits on the feed: the header and footer paint immediately, the Agents menu and roster use the saved copy (or `data/roster.json` on a first visit), and the live feed is fetched in the background (when the saved copy is over two minutes old) and swapped in when it returns.
+`data/roster-feed.json` points `feedUrl` at the shared public roster (`publicAgents`, shape `{ok, data:{version, agents}}`). The browser GETs that URL and follows redirects. If the GET fails because of CORS, it POSTs `{"action":"publicAgents"}` as `text/plain;charset=utf-8`. A successful list is kept in `localStorage` for 24 hours and used at once on the next visit. The header and footer paint immediately and never wait on the feed. When a saved feed copy exists and is over two minutes old, the live feed is fetched in the background and swapped in when it returns. On a first visit there is no saved copy, so the roster waits for the feed instead of painting `data/roster.json` first.
 
-The site uses `data/roster.json` when the feed fails, times out after about six seconds, returns `ok: false`, or returns no agents. A slug that is missing from a successful feed shows “Agent Not Found” and a link back to the roster. It does not keep the old profile.
+The site uses `data/roster.json` only when the feed is not configured, fails, times out after about six seconds, returns `ok: false`, or returns no agents. A slug that is missing from a successful feed shows “Agent Not Found” and a link back to the roster. It does not keep the old profile. Static folders such as `/agents/enrique-esparza/` fill from the feed the same way as `/agents/profile/?a=<slug>`.
 
-`staticSlugs` are folders that already exist under `agents/`. Every other tile links to `/agents/profile/?a=<slug>`. A missing `/agents/<slug>/` address is also handled by `404.html`, which renders the same profile from the feed. The feed’s plain-text `bio` is escaped and split into paragraphs. `id` is never shown.
+Mapped fields are photo, name, title, phone, email, website, DRE, languages, links, and bio. `photoUrl` is used as given, including Drive and googleusercontent URLs, with `?v=<updatedAt>` (or `&v=`) added so a new photo is not stuck in cache. The feed’s plain-text `bio` is escaped and split into paragraphs. `id` is never shown.
+
+Each slug in `badges` is a separate overlay at the bottom right of the profile photo and of each roster card. The art is loaded from `https://agent.enesmarealty.com/assets/badges/<slug>-badge-anim-256.webp` (PNG fallback), so a new badge does not need a change in this repo. The first badge sits on the corner and further badges grow left in a row. A badge is hidden if its image fails to load.
+
+`staticSlugs` are folders that already exist under `agents/`. Every other tile links to `/agents/profile/?a=<slug>`. A missing `/agents/<slug>/` address is also handled by `404.html`, which renders the same profile from the feed.
 
 ## Lead forms
 
