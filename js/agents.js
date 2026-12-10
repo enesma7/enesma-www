@@ -1,13 +1,14 @@
-/* Public agent profiles. The roster, the Agents menu, and /agents/<slug>/
-   all read one feed. data/roster-feed.json chooses the URL. An empty
-   feedUrl uses data/roster.json. Point feedUrl at the Agent Hub public
-   roster when that feed is live. Office phone (909) 566-0505 stays on the
-   brokerage footer and Contact page, not on an agent's own line.
+/* Public agent profiles. The roster, the Agents menu, /agents/<slug>/,
+   and /agents/profile/?a=<slug> all render from the shared roster feed
+   (data/roster-feed.json → feedUrl). data/roster.json is used only when
+   that feed fails, times out, or returns no agents. A static profile
+   folder fills from the feed too. Office phone (909) 566-0505 stays on
+   the brokerage footer and Contact page, not on an agent's own line.
 
-   Add an agent:
-   1. Append one object to data/roster.json (photo under assets/agents/).
-   2. Copy agents/enrique-esparza/index.html to agents/<slug>/index.html
-      and set data-agent="<slug>". Update the <title>. Do not invent a bio.
+   Add an agent in the Agent Hub. The feed picks them up. A static folder
+   is optional: copy agents/enrique-esparza/index.html to
+   agents/<slug>/index.html, set data-agent="<slug>", and add the slug to
+   staticSlugs. Do not invent a bio.
 */
 (function () {
   var SOCIAL_ICONS = {
@@ -84,9 +85,78 @@
   function resolveImg(img) {
     var value = String(img || "");
     if (!value) return "";
+    /* https covers Drive and googleusercontent photo URLs from the feed. */
     if (/^(https?:|data:)/i.test(value)) return value;
     if (value.charAt(0) === "/") return value;
     return root() + value;
+  }
+
+  function photoSrc(agent) {
+    var src = resolveImg(agent && agent.img);
+    if (!src) return "";
+    var version = String((agent && agent.updatedAt) || "").trim();
+    if (!version) return src;
+    return src + (src.indexOf("?") === -1 ? "?" : "&") + "v=" + encodeURIComponent(version);
+  }
+
+  var BADGE_LABELS = {
+    "founder-realtor": "Founder Realtor",
+    "top-producer-2027": "2027 Top Producer"
+  };
+
+  function badgeLabel(slug) {
+    if (BADGE_LABELS[slug]) return BADGE_LABELS[slug];
+    return String(slug || "").split("-").map(function (part) {
+      if (!part) return "";
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join(" ");
+  }
+
+  function badgeHtml(slugs) {
+    var items = (slugs || []).map(function (slug) {
+      var label = badgeLabel(slug);
+      var base = "https://agent.enesmarealty.com/assets/badges/" + slug;
+      return (
+        '<span class="agent-badge" title="' + esc(label) + '">' +
+          "<picture>" +
+            '<source srcset="' + esc(base + "-badge-anim-256.webp") + '" type="image/webp">' +
+            '<img src="' + esc(base + "-badge-256.png") + '" alt="' + esc(label) + '" onerror="var b=this.closest(\'.agent-badge\'); if(b) b.hidden=true">' +
+          "</picture>" +
+        "</span>"
+      );
+    }).join("");
+    if (!items) return "";
+    return '<span class="agent-badges">' + items + "</span>";
+  }
+
+  function hideBrokenBadges(scope) {
+    var node = scope || document;
+    var imgs = node.querySelectorAll ? node.querySelectorAll(".agent-badge img") : [];
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        function hide() {
+          var badge = img.closest ? img.closest(".agent-badge") : null;
+          if (badge) badge.hidden = true;
+        }
+        img.addEventListener("error", hide);
+      })(imgs[i]);
+    }
+  }
+
+  function photoBlock(agent) {
+    var src = photoSrc(agent);
+    var img = src
+      ? '<img src="' + esc(src) + '" width="700" height="700" alt="Portrait of ' + esc(agent.name) + '" referrerpolicy="no-referrer">'
+      : "";
+    return '<span class="agent-photo">' + img + badgeHtml(agent.badges) + "</span>";
+  }
+
+  function roleLine(agent) {
+    var role = String(agent.role || "").trim();
+    var dre = String(agent.dre || "").trim();
+    if (role && dre) return role + " · DRE# " + dre;
+    if (dre) return "DRE# " + dre;
+    return role;
   }
 
   function contactHtml(a) {
@@ -108,12 +178,12 @@
         '<div class="shell">' +
           '<p class="back"><a href="' + base + 'agents/">All Agents</a></p>' +
           '<article class="agent">' +
-            '<img src="' + esc(resolveImg(a.img)) + '" width="700" height="700" alt="Portrait of ' + esc(a.name) + '">' +
+            photoBlock(a) +
             '<div class="agent-body">' +
               '<div class="agent-info">' +
                 '<p class="agent-kicker">Agent</p>' +
                 '<h1 class="agent-name">' + esc(a.name) + "</h1>" +
-                '<p class="agent-role">' + esc(a.role) + " · DRE# " + esc(a.dre) + "</p>" +
+                '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
                 ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
                 contactHtml(a) +
                 '<div class="socials">' + socialRow(a.social) + "</div>" +
@@ -133,9 +203,9 @@
     var email = a.email ? '<p class="agent-line">' + esc(a.email) + "</p>" : "";
     return (
       '<a class="agent-card" href="' + href + '" data-name="' + esc(a.name) + '" data-languages="' + esc(langs.join("|")) + '">' +
-        '<img src="' + esc(resolveImg(a.img)) + '" width="700" height="700" alt="Portrait of ' + esc(a.name) + '">' +
+        photoBlock(a) +
         "<h2>" + esc(a.name) + "</h2>" +
-        '<p class="agent-role">' + esc(a.role) + " · DRE# " + esc(a.dre) + "</p>" +
+        '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
         phone +
         email +
       "</a>"
@@ -270,6 +340,7 @@
       }
       document.title = agent.name + " · ENESMA Realty";
       main.innerHTML = profileHtml(agent);
+      hideBrokenBadges(main);
       return;
     }
     var roster = document.getElementById("agent-roster");
@@ -279,6 +350,7 @@
       } else {
         roster.innerHTML = rosterHtml();
       }
+      hideBrokenBadges(roster);
       bindRoster();
     }
   }
@@ -352,9 +424,23 @@
 
   function safeImg(value) {
     var v = String(value || "").trim();
+    /* Feed photos may be https URLs on Drive, googleusercontent, or this site. */
     if (/^https?:\/\//i.test(v)) return v;
     if (v.charAt(0) === "/" || /^assets\//.test(v)) return v;
     return "";
+  }
+
+  function badgeSlugs(raw) {
+    var out = [];
+    var seen = {};
+    if (!Array.isArray(raw)) return out;
+    raw.forEach(function (item) {
+      var slug = String(item || "").trim().toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || seen[slug]) return;
+      seen[slug] = true;
+      out.push(slug);
+    });
+    return out;
   }
 
   function normalizeAgent(raw) {
@@ -390,8 +476,14 @@
       webLabel: String(raw.websiteLabel || raw.webLabel || ""),
       dre: String(raw.dre || ""),
       img: safeImg(raw.photoUrl || raw.img || ""),
+      photoSource: (function () {
+        var source = String(raw.photoSource || "").trim().toLowerCase();
+        return source === "drive" || source === "static" ? source : "";
+      })(),
+      updatedAt: String(raw.updatedAt || "").trim(),
       languages: languages,
       social: social,
+      badges: badgeSlugs(raw.badges),
       bioHtml: bioHtml
     };
   }
@@ -432,11 +524,12 @@
     }
   }
 
-  /* The saved roster is used straight away for up to 24 hours. The live feed
-     is then fetched in the background (when the saved copy is over two
-     minutes old) and the page updates when it returns. The header never
-     waits on the feed. */
-  var CACHE_KEY = "enesma_public_roster";
+  /* A saved copy of the live feed is used straight away for up to 24 hours.
+     The live feed is fetched again in the background when that copy is over
+     two minutes old, and the page updates when it returns. The header never
+     waits on the feed. data/roster.json is used only when the feed is not
+     configured, fails, times out, or returns no agents. */
+  var CACHE_KEY = "enesma_public_roster_v2";
   var CACHE_MS = 24 * 60 * 60 * 1000;
   var REFRESH_MS = 2 * 60 * 1000;
 
@@ -505,19 +598,22 @@
     setSlugs((cfg && cfg.staticSlugs) || []);
     var feed = String((cfg && cfg.feedUrl) || "").trim();
     if (cached) publish(cached.list);
-    if (!feed || feed === localOnly) {
-      return (cached ? Promise.resolve(window.ENESMA_AGENTS) : loadLocal()).then(function (r) { markFinal(); return r; });
+    function localFallback() {
+      return loadLocal().catch(function () { return publish([]); });
     }
+    if (!feed || feed === localOnly) {
+      return (cached ? Promise.resolve(window.ENESMA_AGENTS) : localFallback()).then(function (r) { markFinal(); return r; });
+    }
+    var remote = loadRemote(feed).catch(localFallback);
     if (cached) {
       if (Date.now() - cached.at < REFRESH_MS) { markFinal(); return window.ENESMA_AGENTS; }
-      loadRemote(feed).catch(function () {}).then(markFinal);
+      remote.then(markFinal, markFinal);
       return window.ENESMA_AGENTS;
     }
-    // First visit: show the local roster now, then swap in the live feed.
-    return loadLocal().catch(function () { return publish([]); }).then(function (r) {
-      loadRemote(feed).catch(function () {}).then(markFinal);
-      return r;
-    });
+    /* No saved feed yet. Do not paint roster.json ahead of the live feed.
+       Resolve now so the header and videos are not held for the network. */
+    remote.then(markFinal, markFinal);
+    return window.ENESMA_AGENTS;
   }).catch(function () {
     markFinal();
     return publish(cached ? cached.list : []);
