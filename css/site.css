@@ -830,6 +830,7 @@ body.nav-lock { overflow: hidden; }
   margin: 0 auto;
   text-align: left;
 }
+.agent-search-cta { margin: 28px auto 8px; max-width: 36rem; }
 .agent .bio { text-align: center; }
 .bio p { margin: 0 0 16px; line-height: 1.65; }
 .bio strong { font-weight: 700; }

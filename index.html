@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" as="script" href="js/agents.js?v=8">
-  <link rel="preload" as="script" href="js/site.js?v=13">
+  <link rel="preload" as="script" href="js/agents.js?v=10">
+  <link rel="preload" as="script" href="js/site.js?v=15">
   <link rel="preload" as="video" href="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2" type="video/mp4">
-  <link rel="stylesheet" href="css/site.css?v=13">
+  <link rel="stylesheet" href="css/site.css?v=15">
+  <link rel="stylesheet" href="css/idx.css?v=4">
   <style>
     html, body { margin: 0; background: #fbfbfb; }
     #site-header { min-height: 64px; background: #000007; }
@@ -45,13 +46,13 @@
     })();
   </script>
   <title>ENESMA Realty</title>
-  <meta name="description" content="Southern California real estate. Buy, sell, refinance, or meet an agent. Underpromise and overdeliver.">
+  <meta name="description" content="Find your home in California. Search listings, meet an ENESMA agent, or start a buy, sell, or refinance conversation.">
   <meta name="theme-color" content="#000007">
   <link rel="canonical" href="https://www.enesmarealty.com/">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta property="og:title" content="ENESMA Realty">
-  <meta property="og:description" content="Southern California real estate. Buy, sell, refinance, or meet an agent. Underpromise and overdeliver.">
+  <meta property="og:description" content="Find your home in California. Search listings, meet an ENESMA agent, or start a buy, sell, or refinance conversation.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.enesmarealty.com/">
   <meta property="og:image" content="https://www.enesmarealty.com/assets/scenic-socal.jpg">
@@ -60,25 +61,65 @@
   <a class="skip" href="#main">Skip to content</a>
   <div id="site-header"></div>
   <noscript>
-  <nav class="noscript-nav" aria-label="Primary"><a href="./">Home</a> <a href="buy/">Buy</a> <a href="sell/">Sell</a> <a href="refinance/">Refinance</a> <a href="join/">Join</a> <a href="agents/">Agents</a> <a href="contact/">Contact</a> <a href="https://agent.enesmarealty.com">AGENT LOGIN</a></nav>
+  <nav class="noscript-nav" aria-label="Primary"><a href="./">Home</a> <a href="buy/">Buy</a> <a href="sell/">Sell</a> <a href="refinance/">Refinance</a> <a href="join/">Join</a> <a href="agents/">Agents</a> <a href="contact/">Contact</a> <a href="homes/">Homes</a> <a href="https://agent.enesmarealty.com">AGENT LOGIN</a></nav>
   <div class="noscript-foot">
     <img src="assets/eho-white.png" alt="Equal Housing Opportunity" width="421" height="446">
-    <span>DRE# 02452262</span>
     <a href="tel:+19095660505">(909) 566-0505</a>
     <a href="mailto:enrique@enesmabroker.com">enrique@enesmabroker.com</a>
   </div>
 </noscript>
   <main id="main">
-    <section class="home-hero">
+    <section class="home-hero home-hero-search">
       <div class="hero-videos" aria-hidden="true">
         <video class="over on" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2"></video>
         <video class="under" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-02-hollywood.mp4?v=2"></video>
       </div>
-      <div class="hero-lockup">
+      <div class="hero-search-lockup">
         <img class="hero-logo" src="assets/logo-white.webp" width="1600" height="369" alt="ENESMA Realty">
         <p class="hero-kicker"><span>Southern California</span> <span>Real Estate</span></p>
-        <div class="gold-rule" aria-hidden="true"></div>
-        <p class="hero-slogan">Underpromise &amp; Overdeliver</p>
+        <h1>Find your home in <em>California</em></h1>
+        <div class="hero-search-bar red-g" aria-hidden="true"></div>
+        <form class="idx-search" id="idx-home-search" data-tab="buy">
+          <div class="idx-search-in">
+            <div class="idx-tabrow">
+              <div class="idx-tabs">
+                <button class="idx-tab on" type="button" data-tab="buy">Buy</button>
+                <button class="idx-tab" type="button" data-tab="rent">Rent</button>
+                <button class="idx-tab" type="button" data-tab="sold">Sold</button>
+              </div>
+              <a class="idx-maplink" href="homes/?view=map"><svg viewBox="0 0 24 24" fill="none" stroke="#EAD59E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4Z"/><path d="M9 4v13M15 7v13"/></svg><span class="t">Map search</span></a>
+            </div>
+            <div class="idx-row1">
+              <div class="idx-loc">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#000007" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
+                <input id="idx-q" placeholder="City, ZIP, neighborhood, address or MLS #" size="1" aria-label="Location">
+              </div>
+              <button class="idx-go" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="#000007" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Search</button>
+            </div>
+            <div class="idx-row2">
+              <div class="idx-sel"><label for="idx-min">Min price</label><select id="idx-min"><option value="">No min</option><option value="400000">$400,000</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option></select></div>
+              <div class="idx-sel"><label for="idx-max">Max price</label><select id="idx-max"><option value="">No max</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option><option value="1500000">$1,500,000</option></select></div>
+              <div class="idx-sel"><label for="idx-beds">Beds</label><select id="idx-beds"><option value="">Any</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option></select></div>
+              <div class="idx-sel"><label for="idx-baths">Baths</label><select id="idx-baths"><option value="">Any</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></div>
+              <div class="idx-sel"><label for="idx-type">Property type</label><select id="idx-type"><option value="">Single family, Condo…</option><option value="Single Family">Single family</option><option value="Condominium">Condo</option><option value="Townhouse">Townhouse</option></select></div>
+            </div>
+            <div class="idx-quick"><span>Popular:</span><button class="idx-chip" type="button" data-city="Riverside">Riverside</button><button class="idx-chip" type="button" data-city="Rancho Cucamonga">Rancho Cucamonga</button><button class="idx-chip" type="button" data-city="Irvine">Irvine</button><button class="idx-chip" type="button" data-city="Corona">Corona</button><button class="idx-chip" type="button" data-city="Temecula">Temecula</button><a class="idx-more" href="homes/">More filters +</a></div>
+          </div>
+        </form>
+      </div>
+    </section>
+    <section class="idx-listings" aria-labelledby="featured-heading">
+      <div class="idx-wrap">
+        <div class="idx-lh">
+          <div>
+            <h2 id="featured-heading">Featured Listings</h2>
+            <div class="idx-mini-bar red-g" aria-hidden="true"></div>
+            <p>Our office's own listings.</p>
+          </div>
+          <a class="idx-viewall" id="idx-view-all" href="homes/">View all listings →</a>
+        </div>
+        <div class="idx-grid" id="idx-featured-grid"></div>
+        <div id="idx-featured-note"></div>
       </div>
     </section>
     <!-- Tile photos are compressed royalty-free images (Unsplash), chosen to match the previous home's subjects. -->
@@ -112,7 +153,10 @@
     </section>
   </main>
   <div id="site-footer"></div>
-  <script src="js/agents.js?v=8"></script>
-  <script src="js/site.js?v=13"></script>
+  <script src="js/agents.js?v=10"></script>
+  <script src="js/site.js?v=15"></script>
+  <script src="js/idx-config.js?v=3"></script>
+  <script src="js/idx-core.js?v=6"></script>
+  <script src="js/idx-home.js?v=1"></script>
 </body>
 </html>

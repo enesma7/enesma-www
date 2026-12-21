@@ -7,23 +7,25 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=13`. `site.js` is `?v=13`. `agents.js` is `?v=8`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=14`. `site.js` is `?v=14`. `agents.js` is `?v=9`. IDX assets use `?v=1`.
 
 ## Pages
 
 | Route | Purpose |
 | --- | --- |
-| `/` | Home. Video hero (Hub SoCal clip loop) and six photo tiles: Buy, Sell, Refinance, Join, Agents, Contact |
-| `/buy/` | Buyer inquiry. One full-page form button |
+| `/` | Home. Video hero with IDX search, Featured Listings (ENESMA office only), then the six photo tiles |
+| `/homes/` | Property search, filters, URL params, and Leaflet map |
+| `/homes/listing/?mls=` | Listing detail, gallery, map pin, and tour inquiry |
+| `/buy/` | Buyer page with a Search Homes link and the buyer inquiry form |
 | `/sell/` | Seller inquiry |
 | `/refinance/` | Refinance inquiry |
 | `/agents/` | Live roster from the public feed, with `data/roster.json` as the fallback |
-| `/agents/profile/?a=<slug>` | Profile for an agent who does not have a static folder yet |
-| `/agents/enrique-esparza/` | Broker page. Hydrates from the feed. Direct line (909) 212-2994 |
+| `/agents/profile/?a=<slug>` | Agent website with embedded CRMLS search. `?agent=<slug>` is accepted as an alias |
+| `/agents/enrique-esparza/` | Broker website. Hydrates from the feed. Direct line (909) 212-2994 |
 | `/join/` | Join the team. The earnings calculator sits under the copy, with Join Today above and below |
 | `/contact/` | Office line (909) 566-0505 and enrique@enesmabroker.com |
 
-Shared header and footer live in `js/site.js`. The header is a sticky black bar. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `enrique@enesmabroker.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries DRE# 01926362 and the Equal Housing mark. There is no MLS or IDX search.
+Shared header and footer live in `js/site.js`. The header is a sticky black bar. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `enrique@enesmabroker.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries the Equal Housing mark. Brokerage DRE is not shown in site copy. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
 
 ## Adding an agent
 
@@ -40,6 +42,12 @@ Mapped fields are photo, name, title, phone, email, website, DRE, languages, lin
 Each slug in `badges` is a separate overlay at the bottom right of the profile photo and of each roster card. The art is loaded from `https://agent.enesmarealty.com/assets/badges/<slug>-badge-anim-256.webp` (PNG fallback), so a new badge does not need a change in this repo. The first badge sits on the corner and further badges grow left in a row. A badge is hidden if its image fails to load.
 
 `staticSlugs` are folders that already exist under `agents/`. Every other tile links to `/agents/profile/?a=<slug>`. A missing `/agents/<slug>/` address is also handled by `404.html`, which renders the same profile from the feed.
+
+## IDX preview and live CRMLS
+
+The public pages read live CRMLS listings from `https://enesma-idx.enesma.workers.dev`. If that Worker is unreachable, the site falls back to the sample listings in `data/idx-demo.json`. Featured Listings stay limited to the ENESMA office. Listing cards show Listing Agent and Listing Office credit, CRMLS source language, and a last-updated time. Each agent page is a full website with embedded IDX search, a direct contact form, and persistent `?agent=<slug>` attribution. Listing and contact inquiries post to the Worker `/lead` route, then fall back to the existing Google Form only if that request fails.
+
+Worker deploy steps are in `idx-worker/README.md`. The Rule 19.2.18 checklist is in `idx-worker/CRMLS-PRELAUNCH.md`. Do not merge IDX to production until Enrique approves.
 
 ## Lead forms
 

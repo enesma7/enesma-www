@@ -1,0 +1,160 @@
+/* /homes/ search, filters, URL params, Leaflet map. */
+(function () {
+  var IDX = window.ENESMA_IDX;
+  if (!IDX) return;
+
+  var map, markers = [];
+
+  function $(id) { return document.getElementById(id); }
+
+  function readForm() {
+    return {
+      q: ($("idx-q") || {}).value || "",
+      minPrice: ($("idx-min") || {}).value || "",
+      maxPrice: ($("idx-max") || {}).value || "",
+      beds: ($("idx-beds") || {}).value || "",
+      baths: ($("idx-baths") || {}).value || "",
+      type: ($("idx-type") || {}).value || "",
+      status: ($("idx-status") || {}).value || "",
+      sort: ($("idx-sort") || {}).value || "newest",
+      agent: IDX.agentScope()
+    };
+  }
+
+  function writeForm(query) {
+    if ($("idx-q")) $("idx-q").value = query.q || query.city || query.mls || "";
+    if ($("idx-min")) $("idx-min").value = query.minPrice || "";
+    if ($("idx-max")) $("idx-max").value = query.maxPrice || "";
+    if ($("idx-beds")) $("idx-beds").value = query.beds || "";
+    if ($("idx-baths")) $("idx-baths").value = query.baths || "";
+    if ($("idx-type")) $("idx-type").value = query.type || "";
+    if ($("idx-status")) $("idx-status").value = query.status || "";
+    if ($("idx-sort")) $("idx-sort").value = query.sort || "newest";
+  }
+
+  function pushUrl(query) {
+    var q = new URLSearchParams();
+    Object.keys(query).forEach(function (key) {
+      if (query[key]) q.set(key, query[key]);
+    });
+    var next = location.pathname + (q.toString() ? "?" + q.toString() : "");
+    history.replaceState(null, "", next);
+  }
+
+  function ensureMap() {
+    if (map || typeof L === "undefined") return map;
+    var cfg = (IDX.cfg && IDX.cfg.map) || {};
+    map = L.map("idx-map", { scrollWheelZoom: true }).setView(cfg.center || [34.05, -117.55], cfg.zoom || 9);
+    L.tileLayer(cfg.tiles || "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: cfg.attribution || "&copy; OpenStreetMap &copy; CARTO",
+      maxZoom: 19
+    }).addTo(map);
+    return map;
+  }
+
+  function plot(listings) {
+    var m = ensureMap();
+    if (!m) return;
+    markers.forEach(function (mk) { m.removeLayer(mk); });
+    markers = [];
+    var bounds = [];
+    listings.forEach(function (listing) {
+      var lat = Number(listing.latitude);
+      var lng = Number(listing.longitude);
+      if (!isFinite(lat) || !isFinite(lng)) return;
+      var mk = L.marker([lat, lng]).addTo(m);
+      mk.bindPopup(
+        "<b>" + IDX.esc(IDX.money(listing.listPrice)) + "</b><br>" +
+        IDX.esc(IDX.displayAddress(listing)) + "<br>" +
+        '<a href="' + IDX.esc(IDX.listingHref(listing)) + '">View listing</a>'
+      );
+      markers.push(mk);
+      bounds.push([lat, lng]);
+    });
+    if (bounds.length) m.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
+    setTimeout(function () { m.invalidateSize(); }, 80);
+  }
+
+  function render(pack) {
+    var grid = $("idx-results-grid");
+    var count = $("idx-count");
+    var note = $("idx-search-note");
+    if (count) count.textContent = pack.listings.length + (pack.listings.length === 1 ? " home" : " homes");
+    if (!pack.listings.length) grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
+    else grid.innerHTML = pack.listings.map(function (listing) { return IDX.cardHtml(listing); }).join("");
+    if (note) note.innerHTML = IDX.disclaimerHtml(pack);
+    plot(pack.listings);
+  }
+
+  function run() {
+    var query = readForm();
+    pushUrl(query);
+    IDX.search(query).then(render).catch(function () {
+      $("idx-results-grid").innerHTML = '<p class="idx-empty">Search could not be loaded.</p>';
+    });
+  }
+
+  function bind() {
+    var form = $("idx-search-form");
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      run();
+    });
+    ["idx-status", "idx-sort", "idx-type", "idx-beds", "idx-baths", "idx-min", "idx-max"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener("change", run);
+    });
+    var split = $("idx-split");
+    var listBtn = $("idx-view-list");
+    var mapBtn = $("idx-view-map");
+    function setView(mapOn) {
+      if (!split) return;
+      split.classList.toggle("map-on", mapOn);
+      if (listBtn) listBtn.classList.toggle("off", mapOn);
+      if (mapBtn) mapBtn.classList.toggle("off", !mapOn);
+      if (mapOn && map) setTimeout(function () { map.invalidateSize(); }, 80);
+    }
+    if (listBtn) listBtn.addEventListener("click", function () { setView(false); });
+    if (mapBtn) mapBtn.addEventListener("click", function () { setView(true); });
+
+    var query = IDX.queryFromLocation();
+    if (query.mls && !query.q) {
+      location.replace(IDX.listingHref({ listingId: query.mls, listingKey: query.mls }));
+      return;
+    }
+    writeForm(query);
+    if (query.view === "map") setView(true);
+    IDX.whenRoster(function () {
+      var agent = IDX.resolveAgent();
+      var banner = $("idx-agent-banner");
+      if (banner && agent) {
+        banner.hidden = false;
+        var photo = agent.img || agent.photoUrl || "";
+        if (photo && !/^(https?:|\/)/i.test(photo)) photo = IDX.root() + photo;
+        banner.innerHTML =
+          (photo ? '<img src="' + IDX.esc(photo) + '" alt="">' : "") +
+          "<div><b>Searching with " + IDX.esc(agent.name) + (agent.dre ? " · DRE #" + IDX.esc(agent.dre) : "") + "</b>" +
+          (agent.phone ? "<div>" + IDX.esc(agent.phone) + "</div>" : "") +
+          '<div class="idx-agent-banner-links"><a href="' + IDX.esc(IDX.agentSiteHref(agent)) + '">Back to ' + IDX.esc(IDX.firstName(agent)) + "'s Website</a>" +
+          '<button type="button" id="idx-clear-agent">Browse without agent</button></div></div>';
+        var clear = $("idx-clear-agent");
+        if (clear) clear.addEventListener("click", function () {
+          IDX.clearAgent();
+          var q = IDX.queryFromLocation();
+          delete q.agent;
+          location.href = IDX.root() + "homes/" + (function () {
+            var p = new URLSearchParams();
+            Object.keys(q).forEach(function (k) { if (q[k] && k !== "agent") p.set(k, q[k]); });
+            var s = p.toString();
+            return s ? "?" + s : "";
+          })();
+        });
+      }
+      run();
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+})();
