@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" as="script" href="js/agents.js?v=14">
+  <link rel="preload" as="script" href="js/agents.js?v=15">
   <link rel="preload" as="script" href="js/site.js?v=15">
   <link rel="preload" as="video" href="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2" type="video/mp4">
-  <link rel="stylesheet" href="css/site.css?v=15">
-  <link rel="stylesheet" href="css/idx.css?v=8">
+  <link rel="stylesheet" href="css/site.css?v=16">
+  <link rel="stylesheet" href="css/idx.css?v=9">
   <style>
     html, body { margin: 0; background: #fbfbfb; }
-    #site-header { min-height: 64px; background: #000007; }
-    .home-hero { --lockup: min(400px, 78vw); position: relative; display: grid; place-items: center; overflow: hidden; background: #000007; color: #fbfbfb; min-height: calc(var(--lockup) * 0.58); }
+    body { padding-top: 64px; }
+    #site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 70; min-height: 64px; background: #000007; }
+    .home-hero { --lockup: min(420px, 78vw); position: relative; display: grid; place-items: center; overflow: hidden; background: #000007; color: #fbfbfb; min-height: min(68vh, 620px); }
     .hero-lockup { width: var(--lockup); }
     .hero-logo { width: 100%; height: auto; }
     .hero-videos { position: absolute; inset: 0; }
@@ -69,14 +70,18 @@
   </div>
 </noscript>
   <main id="main">
-    <section class="home-hero home-hero-search">
+    <section class="home-hero">
       <div class="hero-videos" aria-hidden="true">
         <video class="over on" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-01-santa-monica.mp4?v=2"></video>
         <video class="under" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback src="https://agent.enesmarealty.com/assets/hero/hero-02-hollywood.mp4?v=2"></video>
       </div>
-      <div class="hero-search-lockup">
+      <div class="hero-lockup">
         <img class="hero-logo" src="assets/logo-white.webp" width="1600" height="369" alt="ENESMA Realty">
-        <h1>Find your home in <em>California</em></h1>
+      </div>
+    </section>
+    <section class="home-search" aria-labelledby="home-search-heading">
+      <div class="home-search-inner">
+        <h1 id="home-search-heading">Find your home in <em>California</em></h1>
         <div class="hero-search-bar red-g" aria-hidden="true"></div>
         <form class="idx-search" id="idx-home-search" data-tab="buy">
           <div class="idx-search-in">
@@ -94,7 +99,7 @@
                   <span class="sr-only">Search listings</span>
                   <input id="idx-q" type="search" placeholder="Address, ZIP, neighborhood, or MLS#" aria-label="Address, ZIP, neighborhood, or MLS number">
                 </label>
-                <button class="idx-go idx-go-icon" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+                <button class="idx-go idx-go-icon" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m20 20-4.2-4.2"/></svg></button>
                 <div class="idx-find-filters">
                   <button class="idx-filters-toggle" type="button" aria-expanded="false" aria-controls="idx-home-filters">Filters</button>
                   <div class="idx-filters-pop" id="idx-home-filters" hidden>
@@ -103,6 +108,7 @@
                     <label>Beds<select id="idx-beds"><option value="">Any beds</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option></select></label>
                     <label>Baths<select id="idx-baths"><option value="">Any baths</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
                     <label>Property type<select id="idx-type"><option value="">Any type</option><option value="Single Family">Single family</option><option value="Condominium">Condo</option><option value="Townhouse">Townhouse</option></select></label>
+                    <label>Status<select id="idx-status"><option value="">Coming Soon &amp; Active</option><option value="Coming Soon">Coming Soon</option><option value="Active">Active</option><option value="Active Under Contract">Active Under Contract</option><option value="Pending">Pending</option><option value="Sold">Sold</option></select></label>
                   </div>
                 </div>
               </div>
@@ -158,10 +164,10 @@
   </main>
   <div id="idx-page-disclaimer" class="idx-page-disclaimer"></div>
   <div id="site-footer"></div>
-  <script src="js/agents.js?v=14"></script>
+  <script src="js/agents.js?v=15"></script>
   <script src="js/site.js?v=15"></script>
   <script src="js/idx-config.js?v=4"></script>
-  <script src="js/idx-core.js?v=10"></script>
-  <script src="js/idx-home.js?v=4"></script>
+  <script src="js/idx-core.js?v=11"></script>
+  <script src="js/idx-home.js?v=5"></script>
 </body>
 </html>

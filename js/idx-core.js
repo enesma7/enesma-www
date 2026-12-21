@@ -164,7 +164,7 @@
   }
 
   function searchIconHtml() {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>';
+    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m20 20-4.2-4.2"/></svg>';
   }
 
   function apiBase() {
@@ -471,6 +471,7 @@
     }
     toggle.addEventListener("click", function (e) {
       e.preventDefault();
+      e.stopPropagation();
       setOpen(pop.hidden);
     });
     document.addEventListener("click", function (e) {

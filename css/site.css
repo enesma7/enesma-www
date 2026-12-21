@@ -47,7 +47,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--header); }
 html, body { margin: 0; padding: 0; }
 body {
   min-height: 100vh;
@@ -56,6 +56,7 @@ body {
   font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 17px;
   line-height: 1.5;
+  padding-top: var(--header);
 }
 img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
@@ -85,15 +86,22 @@ h1, h2, p { text-wrap: pretty; }
   padding: 8px 12px;
   text-decoration: none;
 }
-.skip:focus { top: 12px; }
+.skip:focus { top: calc(var(--header) + 8px); }
 
-#site-header { min-height: var(--header); background: var(--black); }
+#site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  min-height: var(--header);
+  background: var(--black);
+}
 
 /* Header */
 .top {
-  position: sticky;
-  top: 0;
-  z-index: 40;
+  position: relative;
+  z-index: 70;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,6 +110,7 @@ h1, h2, p { text-wrap: pretty; }
   padding: 10px 16px;
   background: var(--black);
   color: var(--white);
+  border-bottom: 1px solid rgba(251, 251, 251, 0.12);
 }
 .top::after {
   content: "";
@@ -339,11 +348,11 @@ body.nav-lock { overflow: hidden; }
 /* Home hero matches the Agent Hub: lockup-sized band, 40% Rocket Black veil,
    footage with no poster. 634/1100 is the Hub lockup image ratio. */
 .home-hero {
-  --lockup: min(400px, 78vw);
+  --lockup: min(420px, 78vw);
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 0;
+  min-height: min(68vh, 620px);
   overflow: hidden;
   background: #000007;
   color: var(--white);
@@ -417,7 +426,7 @@ body.nav-lock { overflow: hidden; }
   text-transform: uppercase;
 }
 @media (max-width: 880px) {
-  .home-hero { --lockup: min(340px, 84vw); }
+  .home-hero { --lockup: min(340px, 84vw); min-height: min(58vh, 480px); }
   .hero-lockup { padding: 14px 12px 16px; }
 }
 .home-tiles { padding: 36px 0 80px; }
