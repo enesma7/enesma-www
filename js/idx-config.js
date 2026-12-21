@@ -8,7 +8,6 @@ window.ENESMA_IDX_CONFIG = {
   searchPath: "homes/",
   listingPath: "homes/listing/",
   officeName: "ENESMA Realty",
-  advertisingBroker: "ENESMA Realty",
   accuracyEmail: "info@enesmarealty.com",
   leadForm: {
     action: "https://docs.google.com/forms/d/e/1FAIpQLScnrGLUru4eh1LRRIeNZ4RCY7E6qnmARVZS9N7O_hLYfVNDeQ/formResponse",

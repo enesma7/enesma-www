@@ -104,8 +104,6 @@
     var agent = currentAgent();
     if (!agent || !$("agent-idx-form")) return;
     IDX.rememberAgent(agent);
-    var viewAll = $("agent-view-all");
-    if (viewAll) viewAll.setAttribute("href", IDX.searchHref(readQuery()));
 
     var query = readQuery();
     Promise.all([
@@ -127,7 +125,6 @@
           : '<p class="idx-empty">No listings match those filters.</p>';
       }
       IDX.placeDisclaimer(packs[1]);
-      if (viewAll) viewAll.setAttribute("href", IDX.searchHref(query));
     }).catch(function () {
       var grid = $("agent-search-grid");
       if (grid) grid.innerHTML = '<p class="idx-empty">Listings could not be loaded.</p>';
@@ -187,9 +184,7 @@
 
   function hideSold() {
     var wrap = $("agent-sold");
-    var hero = $("agent-sold-hero");
     if (wrap) wrap.hidden = true;
-    if (hero) hero.hidden = true;
   }
 
   function soldWhen(iso) {
@@ -244,7 +239,6 @@
     var wrap = $("agent-sold");
     var grid = $("agent-sold-grid");
     var all = $("agent-sold-all");
-    var hero = $("agent-sold-hero");
     if (!wrap || !grid) return;
     if (!soldState.listings.length) {
       hideSold();
@@ -277,12 +271,7 @@
       var see = grid.querySelector("[data-see-all]");
       if (see) see.addEventListener("click", function () { expandSold(agent); });
     }
-    var totalCount = soldState.total || listings.length;
     IDX.placeDisclaimer({ lastUpdated: soldState.updatedAt, mode: "live" });
-    if (hero) {
-      hero.hidden = false;
-      hero.textContent = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s");
-    }
   }
 
   function fetchSold(agent, page) {

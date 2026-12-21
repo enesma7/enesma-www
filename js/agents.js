@@ -206,7 +206,6 @@
   }
 
   function profileHtml(a) {
-    var base = root();
     var first = String(a.name || "").split(/\s+/)[0] || a.name;
     return (
       '<section class="agent-site">' +
@@ -222,7 +221,6 @@
                   ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
                   contactHtml(a) +
                   '<div class="socials">' + socialRow(a.social) + "</div>" +
-                  '<a class="agent-sold-hero" id="agent-sold-hero" href="#agent-sold" hidden>Sold Properties</a>' +
                 "</div>" +
                 '<div class="bio">' + (a.bioHtml || "") + "</div>" +
               "</div>" +
@@ -231,9 +229,6 @@
         "</div>" +
         '<section class="idx-listings agent-site-idx" id="agent-idx-search">' +
           '<div class="idx-wrap">' +
-            '<div class="idx-lh idx-lh-quiet">' +
-              '<a class="idx-viewall" id="agent-view-all" href="' + esc(base + "homes/?agent=" + encodeURIComponent(a.slug)) + '">View All Results →</a>' +
-            "</div>" +
             searchFormHtml({
               form: "agent-idx-form",
               q: "agent-idx-q",
