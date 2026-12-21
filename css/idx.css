@@ -317,7 +317,9 @@
   color: rgba(251,251,251,.82);
   font-weight: 400;
 }
-.idx-attr-line { margin: 0; font-weight: 400; }
+.idx-attr-line,
+.idx-attr b,
+.idx-attr strong { margin: 0; font-weight: 400; }
 .idx-preview-note {
   margin: 22px 0 0;
   font-size: 13px;

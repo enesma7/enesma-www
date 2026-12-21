@@ -18,6 +18,10 @@
       css.rel = "stylesheet";
       css.href = base + "css/site.css?v=17";
       document.head.appendChild(css);
+      var idx = document.createElement("link");
+      idx.rel = "stylesheet";
+      idx.href = base + "css/idx.css?v=13";
+      document.head.appendChild(idx);
       var icon = document.createElement("link");
       icon.rel = "icon";
       icon.href = base + "favicon-32.png";
@@ -54,17 +58,32 @@
       </div>
     </section>
   </main>
+  <div id="idx-page-disclaimer" class="idx-page-disclaimer"></div>
   <div id="site-footer"></div>
   <script>
-    document.getElementById("home-link").setAttribute("href", window.__ENESMA_BASE || "/");
-    var agents = document.createElement("script");
-    agents.src = window.__ENESMA_BASE + "js/agents.js?v=17";
-    agents.onload = function () {
-      var script = document.createElement("script");
-      script.src = window.__ENESMA_BASE + "js/site.js?v=15";
-      document.body.appendChild(script);
-    };
-    document.body.appendChild(agents);
+    (function () {
+      var base = window.__ENESMA_BASE || "/";
+      document.body.setAttribute("data-root", base);
+      var home = document.getElementById("home-link");
+      if (home) home.setAttribute("href", base);
+      function load(src, next) {
+        var script = document.createElement("script");
+        script.src = src;
+        script.onload = next || function () {};
+        document.body.appendChild(script);
+      }
+      load(base + "js/agents.js?v=18", function () {
+        load(base + "js/site.js?v=15", function () {
+          load(base + "js/idx-config.js?v=5", function () {
+            load(base + "js/idx-core.js?v=14", function () {
+              load(base + "js/idx-lead.js?v=1", function () {
+                load(base + "js/idx-agent.js?v=8");
+              });
+            });
+          });
+        });
+      });
+    })();
   </script>
 </body>
 </html>

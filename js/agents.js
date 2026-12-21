@@ -1,14 +1,14 @@
-/* Public agent profiles. The roster, the Agents menu, /agents/<slug>/,
-   and /agents/profile/?a=<slug> all render from the shared roster feed
+/* Public agent profiles. The roster, the Agents menu, clean
+   /firstnamelastname/ websites, /agents/<slug>/, and
+   /agents/profile/?a=<slug> all render from the shared roster feed
    (data/roster-feed.json → feedUrl). data/roster.json is used only when
    that feed fails, times out, or returns no agents. A static profile
    folder fills from the feed too. Office phone (909) 566-0505 stays on
    the brokerage footer and Contact page, not on an agent's own line.
 
-   Add an agent in the Agent Hub. The feed picks them up. A static folder
-   is optional: copy agents/enrique-esparza/index.html to
-   agents/<slug>/index.html, set data-agent="<slug>", and add the slug to
-   staticSlugs. Do not invent a bio.
+   Add an agent in the Agent Hub. The feed picks them up. Clean
+   /firstnamelastname URLs work on day one through 404.html. A static
+   folder is optional. Do not invent a bio.
 */
 (function () {
   var SOCIAL_ICONS = {
@@ -67,6 +67,41 @@
       if (list[i].slug === slug) return list[i];
     }
     return null;
+  }
+
+  function cleanKey(value) {
+    return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function byCleanKey(key) {
+    key = cleanKey(key);
+    if (!key) return null;
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      var agent = list[i];
+      if (cleanKey(agent.name) === key || cleanKey(agent.slug) === key) return agent;
+    }
+    return null;
+  }
+
+  function isHiddenAgent(raw) {
+    var slug = String((raw && raw.slug) || "").trim().toLowerCase();
+    var name = String((raw && raw.name) || "");
+    var email = String((raw && raw.email) || "").trim().toLowerCase();
+    if (slug === "play-reviewer") return true;
+    if (/play\s*reviewer/i.test(name)) return true;
+    if (/@mail\.grokbot\.com$/i.test(email)) return true;
+    if (email.indexOf("enesma+reviewer@") === 0) return true;
+    return false;
+  }
+
+  function displayRole(agent) {
+    var slug = String((agent && agent.slug) || "").trim().toLowerCase();
+    var name = String((agent && agent.name) || "");
+    var role = String((agent && (agent.role || agent.title)) || "");
+    if (slug === "enrique-esparza" || /enrique\s+esparza/i.test(name)) return "Broker";
+    if (/broker associate/i.test(role)) return "Broker Associate";
+    return "Realtor";
   }
 
   function safeHttp(value) {
@@ -215,7 +250,6 @@
               photoBlock(a) +
               '<div class="agent-body">' +
                 '<div class="agent-info">' +
-                  '<p class="agent-kicker">ENESMA Realty</p>' +
                   '<h1 class="agent-name">' + esc(a.name) + "</h1>" +
                   '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
                   ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
@@ -401,6 +435,21 @@
     return "";
   }
 
+  var RESERVED_ROOTS = {
+    buy: 1, sell: 1, refinance: 1, join: 1, agents: 1, contact: 1,
+    homes: 1, assets: 1, css: 1, js: 1, data: 1, "idx-worker": 1, "404": 1
+  };
+
+  function cleanRouteKey() {
+    var body = document.body;
+    if (body && body.getAttribute("data-agent")) return "";
+    var stripped = String(pagePath() || "").replace(/^\/+|\/+$/g, "");
+    if (!stripped || stripped.indexOf("/") !== -1) return "";
+    if (RESERVED_ROOTS[stripped.toLowerCase()]) return "";
+    if (!/^[a-z0-9-]+$/i.test(stripped)) return "";
+    return cleanKey(stripped);
+  }
+
   var missingPending = false;
 
   function mount() {
@@ -409,15 +458,19 @@
     var main = document.getElementById("main");
     var slug = requestedSlug();
     var profileRoute = /\/agents\/profile\/?$/i.test(pagePath());
-    if ((slug || profileRoute) && main) {
-      var agent = slug ? bySlug(slug) : null;
+    var cleanKeyRoute = (!slug && !profileRoute) ? cleanRouteKey() : "";
+    if ((slug || profileRoute || cleanKeyRoute) && main) {
+      var agent = slug ? bySlug(slug) : (cleanKeyRoute ? byCleanKey(cleanKeyRoute) : null);
       if (!agent) {
         if (!window.ENESMA_ROSTER_FINAL) { missingPending = true; return; }
+        if (cleanKeyRoute && !slug && !profileRoute) return;
         document.title = "Agent Not Found · ENESMA Realty";
         main.innerHTML = missingHtml();
         return;
       }
       document.title = agent.name + " · ENESMA Realty";
+      document.body.classList.add("idx-page");
+      document.body.setAttribute("data-page", "agents");
       document.body.setAttribute("data-idx-agent", agent.slug);
       main.innerHTML = profileHtml(agent);
       hideBrokenBadges(main);
@@ -527,6 +580,7 @@
 
   function normalizeAgent(raw) {
     if (!raw || typeof raw !== "object") return null;
+    if (isHiddenAgent(raw)) return null;
     var slug = String(raw.slug || "").trim().toLowerCase();
     var name = String(raw.name || "").trim();
     if (!slug || !name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
@@ -552,7 +606,7 @@
       id: String(raw.id || ""),
       slug: slug,
       name: name,
-      role: String(raw.title || raw.role || ""),
+      role: displayRole({ slug: slug, name: name, role: String(raw.title || raw.role || "") }),
       phone: String(raw.phone || ""),
       email: String(raw.email || ""),
       web: safeHttp(raw.website || raw.web || ""),
@@ -577,17 +631,17 @@
     return list.map(normalizeAgent).filter(Boolean);
   }
 
-  function agentHref(slug) {
-    var known = window.ENESMA_STATIC_SLUGS || {};
-    if (known[slug]) return "agents/" + slug + "/";
-    return "agents/profile/?a=" + encodeURIComponent(slug);
+  function agentHref(agent) {
+    var key = cleanKey(agent && agent.name) || cleanKey(agent && agent.slug);
+    if (key) return key + "/";
+    return "agents/";
   }
 
   var lastSig = null;
 
   function publish(list) {
     window.ENESMA_AGENTS = (list || []).map(function (agent) {
-      agent.pageHref = agentHref(agent.slug);
+      agent.pageHref = agentHref(agent);
       return agent;
     });
     var sig = JSON.stringify(window.ENESMA_AGENTS) + JSON.stringify(window.ENESMA_STATIC_SLUGS || {});
@@ -612,7 +666,7 @@
      two minutes old, and the page updates when it returns. The header never
      waits on the feed. data/roster.json is used only when the feed is not
      configured, fails, times out, or returns no agents. */
-  var CACHE_KEY = "enesma_public_roster_v2";
+  var CACHE_KEY = "enesma_public_roster_v3";
   var CACHE_MS = 24 * 60 * 60 * 1000;
   var REFRESH_MS = 2 * 60 * 1000;
 

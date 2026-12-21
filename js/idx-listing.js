@@ -125,7 +125,7 @@
           "</div>" +
           '<div class="idx-detail-price">' + IDX.esc(IDX.money(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice)) + "</div>" +
         "</div>" +
-        IDX.attributionHtml(listing) +
+        IDX.detailAttributionHtml(listing) +
         '<div class="idx-detail-grid">' +
           "<div>" +
             '<div class="idx-details">' +
