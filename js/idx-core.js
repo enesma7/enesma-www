@@ -286,22 +286,19 @@
   }
 
   function attributionHtml(listing) {
-    var agent = listing.listAgentFullName || listing.listingAgent || "Listing agent";
-    if (isInHouseListing(listing)) {
-      return (
-        '<div class="idx-attr">' +
-          '<div class="idx-attr-line"><b>Listing Agent:</b> ' + esc(agent) + "</div>" +
-        "</div>"
-      );
+    var agent = String((listing && (listing.listAgentFullName || listing.listingAgent)) || "").trim();
+    var office = "";
+    if (!isInHouseListing(listing)) {
+      office = String((listing && (listing.listOfficeName || listing.listingOffice)) || "").trim();
     }
-    var office = listing.listOfficeName || listing.listingOffice || "Listing office";
-    var contact = listing.idxContactInfo ? '<div class="idx-attr-line">Listing Office contact: ' + esc(listing.idxContactInfo) + "</div>" : "";
+    var credit = "";
+    if (agent && office) credit = esc(agent) + " | " + esc(office);
+    else if (agent) credit = esc(agent);
+    else if (office) credit = esc(office);
+    if (!credit) return "";
     return (
       '<div class="idx-attr">' +
-        '<div class="idx-attr-line"><b>Listing Agent:</b> ' + esc(agent) + "</div>" +
-        '<div class="idx-attr-line"><b>Listing Office:</b> ' + esc(office) + "</div>" +
-        contact +
-        '<div class="idx-attr-line">Advertised by ' + esc(cfg.advertisingBroker || "ENESMA Realty") + "</div>" +
+        '<div class="idx-attr-line">Listing courtesy of ' + credit + "</div>" +
       "</div>"
     );
   }
@@ -402,6 +399,16 @@
         "<span>See All</span>" +
         (extra ? "<small>" + esc(extra) + "</small>" : "") +
       "</button>"
+    );
+  }
+
+  function seeAllLinkHtml(href, count) {
+    var extra = Number(count) > 0 ? String(count) + " more" : "";
+    return (
+      '<a class="idx-card idx-card-compact idx-see-all" href="' + esc(href) + '">' +
+        "<span>See All</span>" +
+        (extra ? "<small>" + esc(extra) + "</small>" : "") +
+      "</a>"
     );
   }
 
@@ -868,6 +875,7 @@
     placeDisclaimer: placeDisclaimer,
     cardHtml: cardHtml,
     seeAllTileHtml: seeAllTileHtml,
+    seeAllLinkHtml: seeAllLinkHtml,
     sliderHtml: sliderHtml,
     bindSliders: bindSliders,
     statusOptionsHtml: statusOptionsHtml,

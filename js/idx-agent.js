@@ -58,6 +58,35 @@
     return IDX.cardHtml(listing, { compact: true });
   }
 
+  function featuredSearchHref(agent, query) {
+    var q = new URLSearchParams();
+    query = query || {};
+    ["q", "minPrice", "maxPrice", "beds", "baths", "type", "status", "sort"].forEach(function (key) {
+      if (query[key]) q.set(key, query[key]);
+    });
+    if (agent && agent.slug) q.set("a", agent.slug);
+    var path = (IDX.cfg && IDX.cfg.searchPath) || "homes/";
+    var s = q.toString();
+    return IDX.root() + path + (s ? "?" + s : "");
+  }
+
+  function renderFeaturedHomes(agent, listings, query) {
+    var grid = $("agent-search-grid");
+    if (!grid) return;
+    listings = listings || [];
+    if (!listings.length) {
+      grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
+      return;
+    }
+    var shown = listings.slice(0, SLIDER_MAX);
+    var html = shown.map(compactCard).join("");
+    if (listings.length > SLIDER_MAX) {
+      html += IDX.seeAllLinkHtml(featuredSearchHref(agent, query), listings.length - SLIDER_MAX);
+    }
+    grid.innerHTML = IDX.sliderHtml(html);
+    IDX.bindSliders(grid);
+  }
+
   function renderMine(agent) {
     var myWrap = $("agent-my-listings");
     var myGrid = $("agent-my-grid");
@@ -104,8 +133,6 @@
     var agent = currentAgent();
     if (!agent || !$("agent-idx-form")) return;
     IDX.rememberAgent(agent);
-    var viewAll = $("agent-view-all");
-    if (viewAll) viewAll.setAttribute("href", IDX.searchHref(readQuery()));
 
     var query = readQuery();
     Promise.all([
@@ -120,14 +147,8 @@
       var results = (packs[1].listings || []).filter(function (listing) {
         return IDX.listingMatchesStatus(listing, query.status);
       });
-      var grid = $("agent-search-grid");
-      if (grid) {
-        grid.innerHTML = results.length
-          ? results.slice(0, 6).map(function (listing) { return IDX.cardHtml(listing); }).join("")
-          : '<p class="idx-empty">No listings match those filters.</p>';
-      }
+      renderFeaturedHomes(agent, results, query);
       IDX.placeDisclaimer(packs[1]);
-      if (viewAll) viewAll.setAttribute("href", IDX.searchHref(query));
     }).catch(function () {
       var grid = $("agent-search-grid");
       if (grid) grid.innerHTML = '<p class="idx-empty">Listings could not be loaded.</p>';
@@ -187,9 +208,7 @@
 
   function hideSold() {
     var wrap = $("agent-sold");
-    var hero = $("agent-sold-hero");
     if (wrap) wrap.hidden = true;
-    if (hero) hero.hidden = true;
   }
 
   function soldWhen(iso) {
@@ -244,7 +263,6 @@
     var wrap = $("agent-sold");
     var grid = $("agent-sold-grid");
     var all = $("agent-sold-all");
-    var hero = $("agent-sold-hero");
     if (!wrap || !grid) return;
     if (!soldState.listings.length) {
       hideSold();
@@ -277,12 +295,7 @@
       var see = grid.querySelector("[data-see-all]");
       if (see) see.addEventListener("click", function () { expandSold(agent); });
     }
-    var totalCount = soldState.total || listings.length;
     IDX.placeDisclaimer({ lastUpdated: soldState.updatedAt, mode: "live" });
-    if (hero) {
-      hero.hidden = false;
-      hero.textContent = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s");
-    }
   }
 
   function fetchSold(agent, page) {
