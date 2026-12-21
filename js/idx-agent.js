@@ -161,6 +161,22 @@
       var results = (packs[1].listings || []).filter(function (listing) {
         return IDX.listingMatchesStatus(listing, query.status);
       });
+      /* Default Featured Homes on an agent page: this agent's own Active /
+         Coming Soon listings lead the slider, then the market results. */
+      var filtered = ["q", "minPrice", "maxPrice", "beds", "baths", "type", "status"].some(function (key) {
+        return !!query[key];
+      });
+      if (!filtered) {
+        var own = mineState.listings.filter(function (listing) {
+          var key = IDX.statusKey(listing);
+          return key === "soon" || key === "active";
+        });
+        var ownIds = {};
+        own.forEach(function (listing) { ownIds[String(listing.listingId || listing.listingKey || "")] = true; });
+        results = own.concat(results.filter(function (listing) {
+          return !ownIds[String(listing.listingId || listing.listingKey || "")];
+        }));
+      }
       renderFeaturedHomes(agent, results, query);
       IDX.placeDisclaimer(packs[1]);
     }).catch(function () {

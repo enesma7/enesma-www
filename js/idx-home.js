@@ -69,7 +69,7 @@
   function renderFeatured() {
     var grid = document.getElementById("idx-featured-grid");
     if (!grid) return;
-    IDX.featured().then(function (pack) {
+    IDX.featured("agents").then(function (pack) {
       var all = pack.listings || [];
       var listings = all.filter(function (listing) {
         return IDX.featuredHomeStatus(listing);
@@ -99,7 +99,10 @@
 
   function start() {
     bindSearch();
-    renderFeatured();
+    /* Wait for the agent roster so Featured Homes can include every ENESMA
+       agent's listings by DRE (agents.js loads before this script). */
+    if (document.getElementById("idx-featured-grid") && IDX.whenRoster) IDX.whenRoster(renderFeatured);
+    else renderFeatured();
     var viewAll = document.getElementById("idx-view-all");
     if (viewAll) viewAll.setAttribute("href", IDX.searchHref({}));
   }

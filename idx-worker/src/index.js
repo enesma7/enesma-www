@@ -131,7 +131,22 @@ function buildFilter(url, env, officeOnly) {
   const baths = url.searchParams.get("baths");
   const type = url.searchParams.get("type");
   const status = (url.searchParams.get("status") || "").trim();
-  if (officeOnly) parts.push(officeFilter(env));
+  if (officeOnly) {
+    const dres = featuredDres(url);
+    if (dres.length) {
+      const agentClauses = [];
+      dres.forEach((d) => {
+        const variants = dreVariants(d);
+        agentClauses.push(licenseMatch("ListAgentStateLicense", variants));
+        agentClauses.push(licenseMatch("CoListAgentStateLicense", variants));
+      });
+      // ENESMA office listings OR any listing/co-listing by an ENESMA agent,
+      // even when CRMLS still shows the listing under another brokerage office.
+      parts.push("(" + officeFilter(env) + " or " + agentClauses.join(" or ") + ")");
+    } else {
+      parts.push(officeFilter(env));
+    }
+  }
   if (q) {
     const e = odataEscape(q);
     parts.push("(contains(City,'" + e + "') or contains(StreetName,'" + e + "') or PostalCode eq '" + e + "' or ListingId eq '" + e + "' or ListingKey eq '" + e + "')");
@@ -178,6 +193,17 @@ function orderby(url, officeOnly) {
   if (!officeOnly && sort === "price-asc") return "ListPrice asc";
   if (!officeOnly && sort === "price-desc") return "ListPrice desc";
   return "OnMarketTimestamp desc,ModificationTimestamp desc";
+}
+
+function featuredDres(url) {
+  const raw = String(url.searchParams.get("dres") || "");
+  const out = [];
+  raw.split(",").map((v) => v.trim()).forEach((v) => {
+    if (!/^\d{6,10}$/.test(v)) return;
+    if (v.replace(/\D/g, "") === ("02452262")) return; // never query by the brokerage DRE
+    if (!out.includes(v)) out.push(v);
+  });
+  return out.slice(0, 25);
 }
 
 const AVAILABLE_STATUSES = "(StandardStatus eq 'Active' or StandardStatus eq 'Coming Soon' or StandardStatus eq 'Active Under Contract' or StandardStatus eq 'Pending')";

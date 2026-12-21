@@ -847,9 +847,30 @@
     });
   }
 
-  function featured() {
+  /* DREs of every public ENESMA agent (roster), never the brokerage DRE. */
+  function rosterDres() {
+    var out = [];
+    (window.ENESMA_AGENTS || []).forEach(function (agent) {
+      var d = String((agent && agent.dre) || "").replace(/\D/g, "");
+      if (!/^\d{6,10}$/.test(d) || d.replace(/^0+/, "") === "2452262") return;
+      if (out.indexOf(d) === -1) out.push(d);
+    });
+    return out.slice(0, 25);
+  }
+
+  /* featured(dres): optional array of agent DREs, or true / "agents" to use every
+     roster agent DRE. With DREs, /featured also returns listings where an ENESMA
+     agent is the listing or co-listing agent under another brokerage office. */
+  function featured(dres) {
     if (isDemo()) return demoFeatured();
-    return loadJson(liveUrl("/featured", {})).then(function (data) {
+    var list = (dres === true || dres === "agents") ? rosterDres() : (Array.isArray(dres) ? dres : []);
+    var clean = [];
+    list.forEach(function (v) {
+      var d = String(v || "").replace(/\D/g, "");
+      if (/^\d{6,10}$/.test(d) && clean.indexOf(d) === -1) clean.push(d);
+    });
+    var query = clean.length ? { dres: clean.slice(0, 25).join(",") } : {};
+    return loadJson(liveUrl("/featured", query)).then(function (data) {
       return {
         mode: data.mode || "live",
         lastUpdated: data.lastUpdated,
@@ -956,6 +977,7 @@
     queryFromLocation: queryFromLocation,
     search: search,
     featured: featured,
+    rosterDres: rosterDres,
     agentListings: agentListings,
     sortAgentListings: sortAgentListings,
     dreKey: dreKey,
