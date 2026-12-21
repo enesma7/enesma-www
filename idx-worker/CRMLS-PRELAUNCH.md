@@ -29,7 +29,7 @@ From: Enrique Esparza, Broker, ENESMA Realty
 Site: https://www.enesmarealty.com/homes/  
 Also: agent profile pages under https://www.enesmarealty.com/agents/
 
-ENESMA Realty will display CRMLS IDX listings on the URLs above. CRMLS may monitor those pages for Rules 19.2 compliance. Contact: enrique@enesmabroker.com.
+ENESMA Realty will display CRMLS IDX listings on the URLs above. CRMLS may monitor those pages for Rules 19.2 compliance. Contact: info@enesmarealty.com.
 
 ## After launch
 
