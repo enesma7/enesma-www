@@ -187,6 +187,7 @@
                 ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
                 contactHtml(a) +
                 '<div class="socials">' + socialRow(a.social) + "</div>" +
+                '<p class="cta-wrap agent-search-cta"><a class="cta" href="' + esc(base + "homes/?agent=" + encodeURIComponent(a.slug)) + '">Search homes with ' + esc(String(a.name || "").split(/\s+/)[0] || a.name) + "</a></p>" +
               "</div>" +
               '<div class="bio">' + (a.bioHtml || "") + "</div>" +
             "</div>" +

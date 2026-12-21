@@ -1,0 +1,15 @@
+name = "enesma-idx"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+PROPCAST_API_BASE = "https://api.marketplace.recore.net/api/v2/OData"
+PROPCAST_DATASET = "crmls"
+OFFICE_DRE = "02452262"
+OFFICE_MLSID = "IGEN01"
+OFFICE_NAME = "Enesma"
+
+# Secrets (never commit values):
+#   wrangler secret put PROPCAST_SERVER_TOKEN
+#   wrangler secret put PROPCAST_CLIENT_ID
+#   wrangler secret put PROPCAST_CLIENT_SECRET
