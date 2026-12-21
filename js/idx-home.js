@@ -36,6 +36,7 @@
     var form = document.getElementById("idx-home-search");
     if (!form) return;
     form.addEventListener("click", function (e) { e.stopPropagation(); });
+    IDX.bindFilterPopover(form);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       location.href = IDX.searchHref(collect(form));
@@ -69,10 +70,17 @@
     var note = document.getElementById("idx-featured-note");
     if (!grid) return;
     IDX.featured().then(function (pack) {
-      if (!pack.listings.length) {
-        grid.innerHTML = '<p class="idx-empty">No office listings are available to display right now.</p>';
+      var listings = (pack.listings || []).filter(function (listing) {
+        return IDX.featuredHomeStatus(listing);
+      });
+      if (!listings.length) {
+        grid.innerHTML = '<p class="idx-empty">No featured listings are available to display right now.</p>';
       } else {
-        grid.innerHTML = pack.listings.map(function (listing) { return IDX.cardHtml(listing); }).join("");
+        grid.innerHTML = IDX.sliderHtml(listings.map(function (listing) {
+          return IDX.cardHtml(listing);
+        }).join(""));
+        grid.classList.add("idx-featured-slider");
+        IDX.bindSliders(grid);
       }
       if (note) note.innerHTML = IDX.disclaimerHtml(pack);
     }).catch(function () {

@@ -43,8 +43,16 @@
 
   function telHref(phone) {
     var digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
     if (digits.length === 10) digits = "1" + digits;
     return "tel:+" + digits;
+  }
+
+  function formatPhone(phone) {
+    var digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
+    if (digits.length === 10) return digits.slice(0, 3) + "." + digits.slice(3, 6) + "." + digits.slice(6);
+    return String(phone || "");
   }
 
   function socialIcon(label) {
@@ -164,11 +172,37 @@
     var tel = a.phone ? telHref(a.phone) : "";
     var mail = safeMail(a.email);
     var web = safeHttp(a.web);
-    if (a.phone && tel.indexOf("tel:") === 0) bits.push('<a href="' + esc(tel) + '">' + esc(a.phone) + "</a>");
+    if (a.phone && tel.indexOf("tel:") === 0) bits.push('<a href="' + esc(tel) + '">' + esc(formatPhone(a.phone)) + "</a>");
     if (mail) bits.push('<a href="' + esc(mail) + '">' + esc(a.email) + "</a>");
     if (web) bits.push('<a href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' + esc(a.webLabel || a.web) + "</a>");
     if (!bits.length) return "";
     return '<p class="agent-contact">' + bits.join("") + "</p>";
+  }
+
+  function searchFormHtml(ids) {
+    return (
+      '<form class="idx-find" id="' + ids.form + '">' +
+        '<div class="idx-find-bar">' +
+          '<label class="idx-find-q">' +
+            '<span class="sr-only">Search listings</span>' +
+            '<input id="' + ids.q + '" type="search" placeholder="Address, ZIP, neighborhood, or MLS#" aria-label="Address, ZIP, neighborhood, or MLS number">' +
+          "</label>" +
+          '<button class="idx-go idx-go-icon" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>' +
+          '<div class="idx-find-filters">' +
+            '<button class="idx-filters-toggle" type="button" aria-expanded="false" aria-controls="' + ids.pop + '">Filters</button>' +
+            '<div class="idx-filters-pop" id="' + ids.pop + '" hidden>' +
+              '<label>Beds<select id="' + ids.beds + '"><option value="">Any beds</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option></select></label>' +
+              '<label>Baths<select id="' + ids.baths + '"><option value="">Any baths</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>' +
+              '<label>Min price<select id="' + ids.min + '"><option value="">No min</option><option value="400000">$400,000</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option></select></label>' +
+              '<label>Max price<select id="' + ids.max + '"><option value="">No max</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option><option value="1500000">$1,500,000</option></select></label>' +
+              '<label>Property type<select id="' + ids.type + '"><option value="">Any type</option><option value="Single Family">Single family</option><option value="Condominium">Condo</option><option value="Townhouse">Townhouse</option></select></label>' +
+              '<label>Status<select id="' + ids.status + '"><option value="">Coming Soon &amp; Active</option><option value="Coming Soon">Coming Soon</option><option value="Active">Active</option><option value="Active Under Contract">Active Under Contract</option><option value="Pending">Pending</option><option value="Sold">Sold</option></select></label>' +
+              '<label>Sort<select id="' + ids.sort + '"><option value="newest">Newest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>' +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</form>"
+    );
   }
 
   function profileHtml(a) {
@@ -178,7 +212,6 @@
       '<section class="agent-site">' +
         '<div class="agent-site-hero">' +
           '<div class="shell">' +
-            '<p class="back"><a href="' + base + 'agents/">All Agents</a></p>' +
             '<article class="agent agent-site-profile">' +
               photoBlock(a) +
               '<div class="agent-body">' +
@@ -189,11 +222,7 @@
                   ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
                   contactHtml(a) +
                   '<div class="socials">' + socialRow(a.social) + "</div>" +
-                  '<div class="agent-site-ctas">' +
-                    '<a class="cta" href="#agent-idx-search">Search Homes with ' + esc(first) + "</a>" +
-                    '<a class="cta agent-contact-cta" href="#agent-contact">Contact ' + esc(first) + "</a>" +
-                    '<a class="agent-sold-hero" id="agent-sold-hero" href="#agent-sold" hidden>Sold Properties</a>' +
-                  "</div>" +
+                  '<a class="agent-sold-hero" id="agent-sold-hero" href="#agent-sold" hidden>Sold Properties</a>' +
                 "</div>" +
                 '<div class="bio">' + (a.bioHtml || "") + "</div>" +
               "</div>" +
@@ -202,22 +231,23 @@
         "</div>" +
         '<section class="idx-listings agent-site-idx" id="agent-idx-search">' +
           '<div class="idx-wrap">' +
-            '<div class="idx-lh"><div><h2>Search homes with ' + esc(first) + '</h2><div class="idx-mini-bar red-g" aria-hidden="true"></div><p>Live CRMLS listings. Inquiries from this website go to ' + esc(a.name) + ".</p></div>" +
-            '<a class="idx-viewall" id="agent-view-all" href="' + esc(base + "homes/?agent=" + encodeURIComponent(a.slug)) + '">View All Results →</a></div>' +
-            '<form class="agent-idx-form" id="agent-idx-form">' +
-              '<div class="idx-filters">' +
-                '<input id="agent-idx-q" type="search" placeholder="City, ZIP, address or MLS #" aria-label="Search">' +
-                '<select id="agent-idx-min" aria-label="Min price"><option value="">No min</option><option value="400000">$400,000</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option></select>' +
-                '<select id="agent-idx-max" aria-label="Max price"><option value="">No max</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option><option value="1500000">$1,500,000</option></select>' +
-                '<select id="agent-idx-beds" aria-label="Beds"><option value="">Any beds</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select>' +
-                '<select id="agent-idx-baths" aria-label="Baths"><option value="">Any baths</option><option value="2">2+</option><option value="3">3+</option></select>' +
-                '<select id="agent-idx-type" aria-label="Property type"><option value="">Any type</option><option value="Single Family">Single family</option><option value="Condominium">Condo</option><option value="Townhouse">Townhouse</option></select>' +
-                '<select id="agent-idx-sort" aria-label="Sort"><option value="newest">Newest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>' +
-              "</div>" +
-              '<div class="idx-filter-actions"><button class="idx-go" type="submit">Search</button></div>' +
-            "</form>" +
-            '<div id="agent-my-listings" hidden><h3 class="agent-site-subhead">My Listings</h3><div class="idx-grid" id="agent-my-grid"></div></div>' +
-            '<h3 class="agent-site-subhead">Featured &amp; California Homes</h3>' +
+            '<div class="idx-lh idx-lh-quiet">' +
+              '<a class="idx-viewall" id="agent-view-all" href="' + esc(base + "homes/?agent=" + encodeURIComponent(a.slug)) + '">View All Results →</a>' +
+            "</div>" +
+            searchFormHtml({
+              form: "agent-idx-form",
+              q: "agent-idx-q",
+              pop: "agent-idx-filters",
+              beds: "agent-idx-beds",
+              baths: "agent-idx-baths",
+              min: "agent-idx-min",
+              max: "agent-idx-max",
+              type: "agent-idx-type",
+              status: "agent-idx-status",
+              sort: "agent-idx-sort"
+            }) +
+            '<div id="agent-my-listings" hidden><h3 class="agent-site-subhead">My Listings</h3><div id="agent-my-grid"></div><div class="idx-grid idx-grid-compact" id="agent-my-all" hidden></div></div>' +
+            '<h3 class="agent-site-subhead">California Homes</h3>' +
             '<div class="idx-grid" id="agent-search-grid"></div>' +
             '<div id="agent-idx-note"></div>' +
           "</div>" +
@@ -226,8 +256,8 @@
           '<div class="idx-wrap">' +
             '<div class="idx-lh"><div><h2>Sold Properties</h2><div class="idx-mini-bar gold-g" aria-hidden="true"></div>' +
             '<p class="agent-sold-count" id="agent-sold-count"></p></div></div>' +
-            '<div class="idx-grid" id="agent-sold-grid"></div>' +
-            '<div class="agent-sold-more-wrap"><button class="idx-go" type="button" id="agent-sold-more" hidden>Load More Sold Properties</button></div>' +
+            '<div id="agent-sold-grid"></div>' +
+            '<div class="idx-grid idx-grid-compact" id="agent-sold-all" hidden></div>' +
             '<div id="agent-sold-note"></div>' +
           "</div>" +
         "</section>" +
@@ -254,7 +284,7 @@
   function rosterCard(a) {
     var href = esc(root() + (a.pageHref || ("agents/" + a.slug + "/")));
     var langs = a.languages || [];
-    var phone = a.phone ? '<p class="agent-line">' + esc(a.phone) + "</p>" : "";
+    var phone = a.phone ? '<p class="agent-line">' + esc(formatPhone(a.phone)) + "</p>" : "";
     var email = a.email ? '<p class="agent-line">' + esc(a.email) + "</p>" : "";
     return (
       '<a class="agent-card" href="' + href + '" data-name="' + esc(a.name) + '" data-languages="' + esc(langs.join("|")) + '">' +

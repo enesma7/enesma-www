@@ -95,6 +95,78 @@
     return name.split(/\s+/)[0] || name;
   }
 
+  function phoneDigits(phone) {
+    var digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
+    return digits;
+  }
+
+  function formatPhone(phone) {
+    var digits = phoneDigits(phone);
+    if (digits.length === 10) return digits.slice(0, 3) + "." + digits.slice(3, 6) + "." + digits.slice(6);
+    return String(phone || "");
+  }
+
+  function telHref(phone) {
+    var digits = phoneDigits(phone);
+    if (digits.length === 10) return "tel:+1" + digits;
+    if (digits) return "tel:+" + digits;
+    return "";
+  }
+
+  function isDefaultStatus(status) {
+    var value = String(status || "").trim().toLowerCase();
+    return !value || value === "available" || value === "default" ||
+      value === "coming soon & active" || value === "coming soon and active";
+  }
+
+  function listingMatchesStatus(listing, status) {
+    var key = statusKey(listing);
+    var raw = String((listing && (listing.mlsStatus || listing.standardStatus)) || "").toLowerCase();
+    if (isDefaultStatus(status)) return key === "soon" || key === "active";
+    var value = String(status || "").trim().toLowerCase();
+    if (value === "coming soon") return key === "soon";
+    if (value === "active") return key === "active";
+    if (value === "active under contract" || value === "under contract") {
+      return raw.indexOf("under contract") !== -1;
+    }
+    if (value === "pending") return raw.indexOf("pending") !== -1;
+    if (value === "sold" || value === "closed") return key === "sold";
+    return statusLabel(listing).toLowerCase().indexOf(value) !== -1;
+  }
+
+  function myListingStatus(listing) {
+    var key = statusKey(listing);
+    return key === "soon" || key === "active" || key === "contract";
+  }
+
+  function featuredHomeStatus(listing) {
+    var key = statusKey(listing);
+    return key === "soon" || key === "active";
+  }
+
+  function isInHouseListing(listing) {
+    if (!listing) return false;
+    var office = String(listing.listOfficeName || listing.listingOffice || "").toLowerCase();
+    var mls = String(listing.listOfficeMlsId || "");
+    if (mls === "IGEN01" || office.indexOf("enesma") !== -1) return true;
+    var dre = String(listing.listAgentStateLicense || listing.listingAgentDre || "").replace(/\D/g, "");
+    var name = String(listing.listAgentFullName || listing.listingAgent || "").trim().toLowerCase();
+    var agents = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < agents.length; i++) {
+      var agent = agents[i] || {};
+      var agentDre = String(agent.dre || "").replace(/\D/g, "");
+      var agentName = String(agent.name || "").trim().toLowerCase();
+      if (dre && agentDre && dre.replace(/^0+/, "") === agentDre.replace(/^0+/, "")) return true;
+      if (name && agentName && name === agentName) return true;
+    }
+    return false;
+  }
+
+  function searchIconHtml() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>';
+  }
+
   function apiBase() {
     return String(cfg.idxApiBase || "").replace(/\/+$/, "");
   }
@@ -214,13 +286,19 @@
   }
 
   function attributionHtml(listing) {
-    var agent = listing.listAgentFullName || "Listing agent";
-    var dre = listing.listAgentStateLicense ? " · DRE# " + listing.listAgentStateLicense : "";
-    var office = listing.listOfficeName || "Listing office";
+    var agent = listing.listAgentFullName || listing.listingAgent || "Listing agent";
+    if (isInHouseListing(listing)) {
+      return (
+        '<div class="idx-attr">' +
+          '<div class="idx-attr-line"><b>Listing Agent:</b> ' + esc(agent) + "</div>" +
+        "</div>"
+      );
+    }
+    var office = listing.listOfficeName || listing.listingOffice || "Listing office";
     var contact = listing.idxContactInfo ? '<div class="idx-attr-line">Listing Office contact: ' + esc(listing.idxContactInfo) + "</div>" : "";
     return (
       '<div class="idx-attr">' +
-        '<div class="idx-attr-line"><b>Listing Agent:</b> ' + esc(agent) + esc(dre) + "</div>" +
+        '<div class="idx-attr-line"><b>Listing Agent:</b> ' + esc(agent) + "</div>" +
         '<div class="idx-attr-line"><b>Listing Office:</b> ' + esc(office) + "</div>" +
         contact +
         '<div class="idx-attr-line">Advertised by ' + esc(cfg.advertisingBroker || "ENESMA Realty") + "</div>" +
@@ -259,8 +337,9 @@
     var beds = listing.bedroomsTotal;
     var baths = listing.bathroomsTotalDecimal != null ? listing.bathroomsTotalDecimal : listing.bathroomsTotalInteger;
     var sqft = listing.livingArea;
+    var compact = !!opts.compact;
     return (
-      '<article class="idx-card">' +
+      '<article class="idx-card' + (compact ? " idx-card-compact" : "") + '">' +
         '<a class="idx-card-link" href="' + esc(href) + '">' +
           '<div class="idx-ph">' +
             (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : "") +
@@ -274,11 +353,100 @@
               (baths != null ? "<div><b>" + esc(baths) + "</b> <span>ba</span></div>" : "") +
               (sqft ? "<div><b>" + esc(Number(sqft).toLocaleString("en-US")) + "</b> <span>sqft</span></div>" : "") +
             "</div>" +
-            attributionHtml(listing) +
+            (opts.credit === false ? "" : attributionHtml(listing)) +
           "</div>" +
         "</a>" +
       "</article>"
     );
+  }
+
+  function seeAllTileHtml(count) {
+    var extra = Number(count) > 0 ? String(count) + " more" : "";
+    return (
+      '<button type="button" class="idx-card idx-card-compact idx-see-all" data-see-all>' +
+        "<span>See All</span>" +
+        (extra ? "<small>" + esc(extra) + "</small>" : "") +
+      "</button>"
+    );
+  }
+
+  function sliderHtml(inner) {
+    return (
+      '<div class="idx-slider" data-slider>' +
+        '<button type="button" class="idx-slider-btn idx-slider-prev" aria-label="Previous listings">‹</button>' +
+        '<div class="idx-slider-track" tabindex="0">' + inner + "</div>" +
+        '<button type="button" class="idx-slider-btn idx-slider-next" aria-label="Next listings">›</button>' +
+      "</div>"
+    );
+  }
+
+  function bindSliders(scope) {
+    var root = scope || document;
+    var sliders = root.querySelectorAll("[data-slider]");
+    for (var i = 0; i < sliders.length; i++) {
+      (function (slider) {
+        if (slider._bound) return;
+        slider._bound = true;
+        var track = slider.querySelector(".idx-slider-track");
+        var prev = slider.querySelector(".idx-slider-prev");
+        var next = slider.querySelector(".idx-slider-next");
+        if (!track) return;
+        function step() {
+          var card = track.querySelector(".idx-card");
+          return card ? card.getBoundingClientRect().width + 14 : Math.round(track.clientWidth * 0.8);
+        }
+        function sync() {
+          var max = track.scrollWidth - track.clientWidth - 2;
+          slider.classList.toggle("is-start", track.scrollLeft <= 2);
+          slider.classList.toggle("is-end", track.scrollLeft >= max);
+        }
+        if (prev) prev.addEventListener("click", function () { track.scrollBy({ left: -step(), behavior: "smooth" }); });
+        if (next) next.addEventListener("click", function () { track.scrollBy({ left: step(), behavior: "smooth" }); });
+        track.addEventListener("scroll", sync, { passive: true });
+        sync();
+      })(sliders[i]);
+    }
+  }
+
+  function statusOptionsHtml(selected) {
+    var current = isDefaultStatus(selected) ? "" : String(selected || "");
+    var options = [
+      ["", "Coming Soon & Active"],
+      ["Coming Soon", "Coming Soon"],
+      ["Active", "Active"],
+      ["Active Under Contract", "Active Under Contract"],
+      ["Pending", "Pending"],
+      ["Sold", "Sold"]
+    ];
+    return options.map(function (pair) {
+      return '<option value="' + esc(pair[0]) + '"' + (pair[0] === current ? " selected" : "") + ">" + esc(pair[1]) + "</option>";
+    }).join("");
+  }
+
+  function bindFilterPopover(form) {
+    if (!form || form._filtersBound) return;
+    form._filtersBound = true;
+    var toggle = form.querySelector(".idx-filters-toggle");
+    var pop = form.querySelector(".idx-filters-pop");
+    if (!toggle || !pop) return;
+    function setOpen(open) {
+      pop.hidden = !open;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      form.classList.toggle("filters-open", open);
+    }
+    toggle.addEventListener("click", function (e) {
+      e.preventDefault();
+      setOpen(pop.hidden);
+    });
+    document.addEventListener("click", function (e) {
+      if (!form.classList.contains("filters-open")) return;
+      if (form.contains(e.target)) return;
+      setOpen(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") setOpen(false);
+    });
+    form.addEventListener("submit", function () { setOpen(false); });
   }
 
   function yn(value, fallback) {
@@ -407,15 +575,8 @@
       if (isFinite(beds) && beds > 0 && Number(listing.bedroomsTotal) < beds) return false;
       if (isFinite(baths) && baths > 0 && Number(listing.bathroomsTotalInteger) < baths) return false;
       if (type && String(listing.propertySubType || listing.propertyType || "").toLowerCase().indexOf(type) === -1) return false;
-      if (status) {
-        var key = statusKey(listing);
-        var label = statusLabel(listing).toLowerCase();
-        if (status === "coming soon" && key !== "soon") return false;
-        if (status === "active" && key !== "active") return false;
-        if ((status === "under contract" || status === "pending") && key !== "contract") return false;
-        if (status === "sold" && key !== "sold") return false;
-        if (["coming soon", "active", "under contract", "pending", "sold"].indexOf(status) === -1 && label.indexOf(status) === -1) return false;
-      }
+      if (!officeOnly && !listingMatchesStatus(listing, query.status)) return false;
+      if (officeOnly && query.status && !listingMatchesStatus(listing, query.status)) return false;
       if (agent && listing.enesmaAgentSlug && listing.enesmaAgentSlug !== agent && officeOnly) return false;
       return true;
     });
@@ -474,7 +635,7 @@
       return {
         mode: "demo",
         lastUpdated: pack.lastUpdated,
-        listings: filterListings(pack.listings, { officeOnly: true, sort: "newest" }).slice(0, 4)
+        listings: filterListings(pack.listings, { officeOnly: true, sort: "newest" }).slice(0, 12)
       };
     });
   }
@@ -492,18 +653,32 @@
     return loadJson(liveUrl("/search", pageQuery));
   }
 
-  function search(query) {
-    query = query || {};
-    if (isDemo()) return demoSearch(query);
+  function copyQuery(query) {
+    var out = {};
+    Object.keys(query || {}).forEach(function (key) { out[key] = query[key]; });
+    return out;
+  }
+
+  function workerStatus(status) {
+    var value = String(status || "").trim();
+    if (/^active under contract$/i.test(value) || /^under contract$/i.test(value)) return "Under Contract";
+    if (/^sold$/i.test(value) || /^closed$/i.test(value)) return "Sold";
+    return value;
+  }
+
+  function liveSearchCollect(query) {
     var collected = [];
     var lastUpdated = "";
     var mode = "live";
+    var request = copyQuery(query);
+    if (request.status) request.status = workerStatus(request.status);
     function take(skip) {
-      return liveSearchPage(query, skip).then(function (data) {
+      return liveSearchPage(request, skip).then(function (data) {
         mode = data.mode || "live";
         lastUpdated = data.lastUpdated || lastUpdated;
         var page = (data.listings || []).map(normalize).filter(Boolean);
         if (!query.type) page = page.filter(pricedHome);
+        page = page.filter(function (listing) { return listingMatchesStatus(listing, query.status); });
         collected = collected.concat(page);
         if (collected.length >= 24 || (data.listings || []).length < 40 || skip >= 160) {
           return { mode: mode, lastUpdated: lastUpdated, listings: collected };
@@ -511,7 +686,48 @@
         return take(skip + 40);
       });
     }
-    return take(0).catch(function () {
+    return take(0);
+  }
+
+  function mergeSearchPacks(packs, query) {
+    var seen = {};
+    var listings = [];
+    var lastUpdated = "";
+    var mode = "live";
+    (packs || []).forEach(function (pack) {
+      if (!pack) return;
+      mode = pack.mode || mode;
+      if (pack.lastUpdated) lastUpdated = pack.lastUpdated;
+      (pack.listings || []).forEach(function (listing) {
+        var id = listing.listingId || listing.listingKey;
+        if (id && seen[id]) return;
+        if (id) seen[id] = true;
+        listings.push(listing);
+      });
+    });
+    listings = filterListings(listings, query);
+    return { mode: mode, lastUpdated: lastUpdated, listings: listings };
+  }
+
+  function search(query) {
+    query = query || {};
+    if (isDemo()) return demoSearch(query);
+    var run;
+    if (isDefaultStatus(query.status)) {
+      var activeQuery = copyQuery(query);
+      var soonQuery = copyQuery(query);
+      activeQuery.status = "Active";
+      soonQuery.status = "Coming Soon";
+      run = Promise.all([liveSearchCollect(activeQuery), liveSearchCollect(soonQuery)]).then(function (packs) {
+        return mergeSearchPacks(packs, query);
+      });
+    } else {
+      run = liveSearchCollect(query).then(function (pack) {
+        pack.listings = filterListings(pack.listings, query);
+        return pack;
+      });
+    }
+    return run.catch(function () {
       return demoSearch(query);
     });
   }
@@ -587,6 +803,14 @@
     agentScope: agentScope,
     findAgent: findAgent,
     firstName: firstName,
+    formatPhone: formatPhone,
+    telHref: telHref,
+    isDefaultStatus: isDefaultStatus,
+    listingMatchesStatus: listingMatchesStatus,
+    myListingStatus: myListingStatus,
+    featuredHomeStatus: featuredHomeStatus,
+    isInHouseListing: isInHouseListing,
+    searchIconHtml: searchIconHtml,
     rememberAgent: rememberAgent,
     clearAgent: clearAgent,
     resolveAgent: resolveAgent,
@@ -606,6 +830,11 @@
     attributionHtml: attributionHtml,
     disclaimerHtml: disclaimerHtml,
     cardHtml: cardHtml,
+    seeAllTileHtml: seeAllTileHtml,
+    sliderHtml: sliderHtml,
+    bindSliders: bindSliders,
+    statusOptionsHtml: statusOptionsHtml,
+    bindFilterPopover: bindFilterPopover,
     queryFromLocation: queryFromLocation,
     search: search,
     featured: featured,

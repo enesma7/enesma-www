@@ -56,7 +56,7 @@ In the PropCast dashboard for the `crmls` application:
 
 - `GET /health`
 - `GET /featured` — ENESMA office listings, newest first, including Under Contract / Pending / Closed when needed
-- `GET /search?q=&minPrice=&maxPrice=&beds=&baths=&type=&status=&sort=`
+- `GET /search?q=&minPrice=&maxPrice=&beds=&baths=&type=&status=&sort=` — with no `status`, results are Coming Soon and Active only. Pass `Coming Soon`, `Active`, `Under Contract`, `Pending`, or `Sold` to open those statuses.
 - `GET /listing?mls=`
 - `GET /agent-sold?dre=&limit=12&page=1` — closed sales for one agent DRE, highest close price first. Includes listing-side and buyer-side representation when CRMLS exposes BuyerAgentStateLicense. Closed cards return the primary photo only.
 
