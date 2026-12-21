@@ -322,7 +322,7 @@
           "Information deemed reliable but not guaranteed. Data provided by CRMLS. " +
           "This information is for your personal, non-commercial use and may not be used for any purpose other than to identify prospective properties you may be interested in purchasing. " +
           "Listing Agent and Listing Office are shown on each listing. " +
-          'Accuracy comments: <a href="mailto:' + esc(cfg.accuracyEmail || "enrique@enesmabroker.com") + '">' + esc(cfg.accuracyEmail || "enrique@enesmabroker.com") + "</a>." +
+          'Accuracy comments: <a href="mailto:' + esc(cfg.accuracyEmail || "info@enesmarealty.com") + '">' + esc(cfg.accuracyEmail || "info@enesmarealty.com") + "</a>." +
         "</div>" +
       "</div>"
     );
