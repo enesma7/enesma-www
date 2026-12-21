@@ -112,7 +112,7 @@
             "<ul>" +
               "<li>Enrique Esparza, Broker</li>" +
               '<li><a href="tel:+19095660505">(909) 566-0505</a></li>' +
-              '<li><a href="mailto:enrique@enesmabroker.com">enrique@enesmabroker.com</a></li>' +
+              '<li><a href="mailto:info@enesmarealty.com">info@enesmarealty.com</a></li>' +
               "<li>Southern California</li>" +
             "</ul>" +
           "</div>" +

@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=17`. `site.js` is `?v=15`. `agents.js` is `?v=18`. IDX assets use `css/idx.css?v=13` and `js/idx-core.js?v=14`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=17`. `site.js` is `?v=16`. `agents.js` is `?v=18`. IDX assets use `css/idx.css?v=13` and `js/idx-core.js?v=14`.
 
 ## Pages
 
@@ -26,9 +26,9 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 | `/agents/profile/?a=<slug>` | Older agent website URL. Still works. `?agent=<slug>` is accepted as an alias |
 | `/agents/enrique-esparza/` | Older broker website URL. Still works |
 | `/join/` | Join the team. The earnings calculator sits under the copy, with Join Today above and below |
-| `/contact/` | Office line (909) 566-0505 and enrique@enesmabroker.com |
+| `/contact/` | Office line (909) 566-0505 and info@enesmarealty.com |
 
-Shared header and footer live in `js/site.js`. The header is a fixed black bar that stays at the top of the viewport. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `enrique@enesmabroker.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries the Equal Housing mark. Brokerage DRE is not shown in site copy. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
+Shared header and footer live in `js/site.js`. The header is a fixed black bar that stays at the top of the viewport. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `info@enesmarealty.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries the Equal Housing mark. Brokerage DRE is not shown in site copy. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
 
 ## Adding an agent
 
