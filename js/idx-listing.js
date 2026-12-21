@@ -108,6 +108,7 @@
     var listing = pack.listing;
     if (!listing) {
       host.innerHTML = '<div class="idx-detail-wrap"><p class="idx-empty">That listing is not available for public display.</p></div>';
+      IDX.placeDisclaimer(pack);
       return;
     }
     document.title = IDX.displayAddress(listing) + " · ENESMA Realty";
@@ -145,7 +146,6 @@
               "<div><span>Days on market</span>" + IDX.esc(listing.daysOnMarket != null ? listing.daysOnMarket : "—") + "</div>" +
             "</div>" +
             '<div class="idx-mini-map" id="idx-detail-map"></div>' +
-            IDX.disclaimerHtml(pack) +
           "</div>" +
           '<aside class="idx-side">' +
             "<h2>Schedule a Tour or Ask " + IDX.esc(agent && agent.name ? agent.name : "ENESMA Realty") + "</h2>" +
@@ -177,6 +177,7 @@
       L.marker([listing.latitude, listing.longitude]).addTo(map);
     }
     bindLead(listing, agent);
+    IDX.placeDisclaimer(pack);
   }
 
   function bindLead(listing, agent) {
@@ -244,6 +245,7 @@
         render(pack, agent);
       }).catch(function () {
         $("idx-detail").innerHTML = '<div class="idx-detail-wrap"><p class="idx-empty">This listing could not be loaded.</p></div>';
+        IDX.placeDisclaimer({});
       });
     });
   }

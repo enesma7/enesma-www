@@ -79,14 +79,13 @@
   function render(pack) {
     var grid = $("idx-results-grid");
     var count = $("idx-count");
-    var note = $("idx-search-note");
     var listings = (pack.listings || []).filter(function (listing) {
       return IDX.listingMatchesStatus(listing, readForm().status);
     });
     if (count) count.textContent = listings.length + (listings.length === 1 ? " home" : " homes");
     if (!listings.length) grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
     else grid.innerHTML = listings.map(function (listing) { return IDX.cardHtml(listing); }).join("");
-    if (note) note.innerHTML = IDX.disclaimerHtml(pack);
+    IDX.placeDisclaimer(pack);
     plot(listings);
   }
 
@@ -95,6 +94,7 @@
     pushUrl(query);
     IDX.search(query).then(render).catch(function () {
       $("idx-results-grid").innerHTML = '<p class="idx-empty">Search could not be loaded.</p>';
+      IDX.placeDisclaimer({});
     });
   }
 

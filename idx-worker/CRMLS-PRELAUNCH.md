@@ -18,7 +18,7 @@ Rule 19.2.18 requires notice to CRMLS **before** displaying other brokers' listi
 - [ ] Agent-only remarks, showing instructions, and compensation fields are absent.
 - [ ] Closed listings show the primary photo only.
 - [ ] Tour / inquiry CTAs name the ENESMA agent who will respond and state when that person is not the listing agent.
-- [ ] Accuracy comments go to `enrique@enesmabroker.com` (Rule 19.2.16).
+- [ ] Accuracy comments go to `info@enesmarealty.com` (Rule 19.2.16).
 - [ ] Site identifies ENESMA Realty as the advertising broker (Rule 19.2.13).
 - [ ] Refresh is more frequent than every 7 days (Rule 19.2.6). Worker queries live/cached PropCast on request.
 

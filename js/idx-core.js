@@ -322,10 +322,45 @@
           "Information deemed reliable but not guaranteed. Data provided by CRMLS. " +
           "This information is for your personal, non-commercial use and may not be used for any purpose other than to identify prospective properties you may be interested in purchasing. " +
           "Listing Agent and Listing Office are shown on each listing. " +
-          'Accuracy comments: <a href="mailto:' + esc(cfg.accuracyEmail || "enrique@enesmabroker.com") + '">' + esc(cfg.accuracyEmail || "enrique@enesmabroker.com") + "</a>." +
+          'Accuracy comments: <a href="mailto:' + esc(cfg.accuracyEmail || "info@enesmarealty.com") + '">' + esc(cfg.accuracyEmail || "info@enesmarealty.com") + "</a>." +
         "</div>" +
       "</div>"
     );
+  }
+
+  var pageDisclaimer = { lastUpdated: "", mode: "" };
+
+  function laterStamp(a, b) {
+    if (!a) return b || "";
+    if (!b) return a;
+    var ta = Date.parse(a);
+    var tb = Date.parse(b);
+    if (!isFinite(ta)) return b;
+    if (!isFinite(tb)) return a;
+    return tb >= ta ? b : a;
+  }
+
+  function disclaimerHost() {
+    var host = document.getElementById("idx-page-disclaimer");
+    if (host) return host;
+    host = document.createElement("div");
+    host.id = "idx-page-disclaimer";
+    host.className = "idx-page-disclaimer";
+    var footer = document.getElementById("site-footer");
+    if (footer && footer.parentNode) footer.parentNode.insertBefore(host, footer);
+    else if (document.body) document.body.appendChild(host);
+    return host;
+  }
+
+  function placeDisclaimer(meta) {
+    meta = meta || {};
+    pageDisclaimer.lastUpdated = laterStamp(pageDisclaimer.lastUpdated, meta.lastUpdated || "");
+    if (meta.mode === "demo" || pageDisclaimer.mode === "demo" || isDemo()) pageDisclaimer.mode = "demo";
+    else if (meta.mode) pageDisclaimer.mode = meta.mode;
+    var host = disclaimerHost();
+    host.className = "idx-page-disclaimer";
+    host.innerHTML = '<div class="idx-wrap">' + disclaimerHtml(pageDisclaimer) + "</div>";
+    return host;
   }
 
   function cardHtml(listing, opts) {
@@ -829,6 +864,7 @@
     formatWhen: formatWhen,
     attributionHtml: attributionHtml,
     disclaimerHtml: disclaimerHtml,
+    placeDisclaimer: placeDisclaimer,
     cardHtml: cardHtml,
     seeAllTileHtml: seeAllTileHtml,
     sliderHtml: sliderHtml,

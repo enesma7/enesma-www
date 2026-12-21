@@ -67,7 +67,6 @@
 
   function renderFeatured() {
     var grid = document.getElementById("idx-featured-grid");
-    var note = document.getElementById("idx-featured-note");
     if (!grid) return;
     IDX.featured().then(function (pack) {
       var listings = (pack.listings || []).filter(function (listing) {
@@ -82,9 +81,10 @@
         grid.classList.add("idx-featured-slider");
         IDX.bindSliders(grid);
       }
-      if (note) note.innerHTML = IDX.disclaimerHtml(pack);
+      IDX.placeDisclaimer(pack);
     }).catch(function () {
       grid.innerHTML = '<p class="idx-empty">Featured listings could not be loaded.</p>';
+      IDX.placeDisclaimer({});
     });
   }
 
