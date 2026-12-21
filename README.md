@@ -25,7 +25,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 | `/join/` | Join the team. The earnings calculator sits under the copy, with Join Today above and below |
 | `/contact/` | Office line (909) 566-0505 and enrique@enesmabroker.com |
 
-Shared header and footer live in `js/site.js`. The header is a sticky black bar. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `enrique@enesmabroker.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries DRE# 02452262 and the Equal Housing mark. IDX search lives on `/` and `/homes/`. Preview sample listings load until `idxApiBase` in `js/idx-config.js` points at the deployed Worker in `idx-worker/`.
+Shared header and footer live in `js/site.js`. The header is a sticky black bar. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `enrique@enesmabroker.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries DRE# 02452262 and the Equal Housing mark. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
 
 ## Adding an agent
 
@@ -45,9 +45,9 @@ Each slug in `badges` is a separate overlay at the bottom right of the profile p
 
 ## IDX preview and live CRMLS
 
-The public pages run in preview mode with sample California listings while `idxApiBase` is empty. Featured Listings stay limited to the ENESMA office. Listing cards show Listing Agent and Listing Office credit, CRMLS source language, and a last-updated time. Agent profiles include **Search homes with [First Name]**, which opens `/homes/?agent=<slug>`.
+The public pages read live CRMLS listings from `https://enesma-idx.enesma.workers.dev`. If that Worker is unreachable, the site falls back to the sample listings in `data/idx-demo.json`. Featured Listings stay limited to the ENESMA office. Listing cards show Listing Agent and Listing Office credit, CRMLS source language, and a last-updated time. Agent profiles include **Search homes with [First Name]**, which opens `/homes/?agent=<slug>`.
 
-Live CRMLS data needs the Cloudflare Worker in `idx-worker/` and a single config change: set `idxApiBase` to the Worker URL. Deploy steps are in `idx-worker/README.md`. The Rule 19.2.18 checklist is in `idx-worker/CRMLS-PRELAUNCH.md`. Do not merge IDX to production until Enrique approves.
+Worker deploy steps are in `idx-worker/README.md`. The Rule 19.2.18 checklist is in `idx-worker/CRMLS-PRELAUNCH.md`. Do not merge IDX to production until Enrique approves.
 
 ## Lead forms
 

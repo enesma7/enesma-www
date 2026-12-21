@@ -32,10 +32,10 @@ function corsHeaders(origin) {
 }
 
 function json(data, origin, status) {
-  return new Response(JSON.stringify(data), {
-    status: status || 200,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) }
-  });
+  const code = status || 200;
+  const headers = { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) };
+  if (code === 200) headers["Cache-Control"] = "public, max-age=180";
+  return new Response(JSON.stringify(data), { status: code, headers });
 }
 
 function yn(value, fallback) {
@@ -141,6 +141,10 @@ function buildFilter(url, env, officeOnly) {
   if (beds) parts.push("BedroomsTotal ge " + Number(beds));
   if (baths) parts.push("BathroomsTotalInteger ge " + Number(baths));
   if (type) parts.push("contains(PropertySubType,'" + odataEscape(type) + "')");
+  else if (!officeOnly) {
+    parts.push("ListPrice gt 0");
+    parts.push("(PropertyType eq 'Residential' or PropertyType eq 'Residential Income' or PropertyType eq 'Land')");
+  }
   if (status) {
     if (/coming soon/i.test(status)) parts.push("StandardStatus eq 'Coming Soon'");
     else if (/under contract|pending/i.test(status)) parts.push("(StandardStatus eq 'Active Under Contract' or StandardStatus eq 'Pending')");

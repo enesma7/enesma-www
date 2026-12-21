@@ -2,13 +2,15 @@
 
 Cloudflare Worker that proxies the approved CRMLS PropCast RESO Web API for `www.enesmarealty.com`. The static site never sees PropCast secrets.
 
-Preview mode on the website stays on until `js/idx-config.js` → `idxApiBase` is set to this Worker's URL.
+The website reads live CRMLS data from `https://enesma-idx.enesma.workers.dev`. Sample listings in `data/idx-demo.json` load only if that Worker is unreachable.
 
 ## Live PropCast endpoint
 
 - Base: `https://api.marketplace.recore.net/api/v2/OData/crmls/Property`
 - Auth: `access_token` query parameter from `PROPCAST_SERVER_TOKEN`
 - Public searches always include `InternetEntireListingDisplayYN eq true`
+- Public searches with no property-type filter also require `ListPrice gt 0` and Residential, Residential Income, or Land
+- Successful JSON responses send `Cache-Control: public, max-age=180`
 - `$select` is omitted so unverified field names cannot cause HTTP 400
 - Featured Listings filter: `CRMLS_ListOfficeStateLicense eq '02452262'` (also `ListOfficeMlsId eq 'IGEN01'`)
 - Featured sort: `OnMarketTimestamp desc,ModificationTimestamp desc`

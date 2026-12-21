@@ -1,11 +1,9 @@
 /* Public IDX front-end config. Secrets never belong here.
-   Leave idxApiBase empty to run preview/demo listings.
-   After the Cloudflare Worker is deployed, set idxApiBase to that
-   Worker origin (no trailing slash), for example:
-   https://enesma-idx.<account>.workers.dev
+   idxApiBase points at the live Cloudflare Worker.
+   demoDataUrl is used only when the Worker is unreachable.
 */
 window.ENESMA_IDX_CONFIG = {
-  idxApiBase: "",
+  idxApiBase: "https://enesma-idx.enesma.workers.dev",
   demoDataUrl: "data/idx-demo.json",
   searchPath: "homes/",
   listingPath: "homes/listing/",

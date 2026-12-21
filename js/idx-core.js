@@ -414,42 +414,73 @@
     return s ? url + "?" + s : url;
   }
 
-  function search(query) {
-    query = query || {};
-    if (isDemo()) {
-      return loadDemo().then(function (pack) {
-        return {
-          mode: "demo",
-          lastUpdated: pack.lastUpdated,
-          listings: filterListings(pack.listings, query)
-        };
-      });
-    }
-    return loadJson(liveUrl("/search", query)).then(function (data) {
+  function demoSearch(query) {
+    return loadDemo().then(function (pack) {
       return {
-        mode: data.mode || "live",
-        lastUpdated: data.lastUpdated,
-        listings: (data.listings || []).map(normalize).filter(Boolean)
+        mode: "demo",
+        lastUpdated: pack.lastUpdated,
+        listings: filterListings(pack.listings, query)
       };
     });
   }
 
-  function featured() {
-    if (isDemo()) {
-      return loadDemo().then(function (pack) {
-        return {
-          mode: "demo",
-          lastUpdated: pack.lastUpdated,
-          listings: filterListings(pack.listings, { officeOnly: true, sort: "newest" }).slice(0, 4)
-        };
+  function demoFeatured() {
+    return loadDemo().then(function (pack) {
+      return {
+        mode: "demo",
+        lastUpdated: pack.lastUpdated,
+        listings: filterListings(pack.listings, { officeOnly: true, sort: "newest" }).slice(0, 4)
+      };
+    });
+  }
+
+  function pricedHome(listing) {
+    var price = Number(listing.listPrice);
+    var kind = String(listing.propertyType || "");
+    return price > 0 && (/^Residential/i.test(kind) || /^Land$/i.test(kind));
+  }
+
+  function liveSearchPage(query, skip) {
+    var pageQuery = {};
+    Object.keys(query || {}).forEach(function (key) { pageQuery[key] = query[key]; });
+    if (skip) pageQuery.skip = skip;
+    return loadJson(liveUrl("/search", pageQuery));
+  }
+
+  function search(query) {
+    query = query || {};
+    if (isDemo()) return demoSearch(query);
+    var collected = [];
+    var lastUpdated = "";
+    var mode = "live";
+    function take(skip) {
+      return liveSearchPage(query, skip).then(function (data) {
+        mode = data.mode || "live";
+        lastUpdated = data.lastUpdated || lastUpdated;
+        var page = (data.listings || []).map(normalize).filter(Boolean);
+        if (!query.type) page = page.filter(pricedHome);
+        collected = collected.concat(page);
+        if (collected.length >= 24 || (data.listings || []).length < 40 || skip >= 160) {
+          return { mode: mode, lastUpdated: lastUpdated, listings: collected };
+        }
+        return take(skip + 40);
       });
     }
+    return take(0).catch(function () {
+      return demoSearch(query);
+    });
+  }
+
+  function featured() {
+    if (isDemo()) return demoFeatured();
     return loadJson(liveUrl("/featured", {})).then(function (data) {
       return {
         mode: data.mode || "live",
         lastUpdated: data.lastUpdated,
         listings: (data.listings || []).map(normalize).filter(Boolean)
       };
+    }).catch(function () {
+      return demoFeatured();
     });
   }
 
@@ -473,6 +504,16 @@
         lastUpdated: data.lastUpdated,
         listing: normalize(data.listing)
       };
+    }).catch(function () {
+      return loadDemo().then(function (pack) {
+        for (var i = 0; i < pack.listings.length; i++) {
+          var item = pack.listings[i];
+          if (item.listingId === mls || item.listingKey === mls) {
+            return { mode: "demo", lastUpdated: pack.lastUpdated, listing: item };
+          }
+        }
+        return { mode: "demo", lastUpdated: pack.lastUpdated, listing: null };
+      });
     });
   }
 
