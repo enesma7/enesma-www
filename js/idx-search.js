@@ -126,12 +126,30 @@
     writeForm(query);
     if (query.view === "map") setView(true);
     IDX.whenRoster(function () {
-      var slug = IDX.agentScope();
+      var agent = IDX.resolveAgent();
       var banner = $("idx-agent-banner");
-      var agent = slug ? IDX.findAgent(slug) : null;
       if (banner && agent) {
         banner.hidden = false;
-        banner.textContent = "Searching homes with " + agent.name + ". Inquiries from this search go to " + IDX.firstName(agent) + " at ENESMA Realty.";
+        var photo = agent.img || agent.photoUrl || "";
+        if (photo && !/^(https?:|\/)/i.test(photo)) photo = IDX.root() + photo;
+        banner.innerHTML =
+          (photo ? '<img src="' + IDX.esc(photo) + '" alt="">' : "") +
+          "<div><b>Searching with " + IDX.esc(agent.name) + (agent.dre ? " · DRE #" + IDX.esc(agent.dre) : "") + "</b>" +
+          (agent.phone ? "<div>" + IDX.esc(agent.phone) + "</div>" : "") +
+          '<div class="idx-agent-banner-links"><a href="' + IDX.esc(IDX.agentSiteHref(agent)) + '">Back to ' + IDX.esc(IDX.firstName(agent)) + "'s Website</a>" +
+          '<button type="button" id="idx-clear-agent">Browse without agent</button></div></div>';
+        var clear = $("idx-clear-agent");
+        if (clear) clear.addEventListener("click", function () {
+          IDX.clearAgent();
+          var q = IDX.queryFromLocation();
+          delete q.agent;
+          location.href = IDX.root() + "homes/" + (function () {
+            var p = new URLSearchParams();
+            Object.keys(q).forEach(function (k) { if (q[k] && k !== "agent") p.set(k, q[k]); });
+            var s = p.toString();
+            return s ? "?" + s : "";
+          })();
+        });
       }
       run();
     });

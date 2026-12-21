@@ -25,7 +25,7 @@ function corsHeaders(origin) {
   }
   return {
     "Access-Control-Allow-Origin": allow ? origin : "https://www.enesmarealty.com",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin"
   };
@@ -219,8 +219,20 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
-    if (request.method !== "GET") return json({ error: "method" }, origin, 405);
     const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/lead") {
+      try {
+        const body = await request.json();
+        if (body && String(body.website || "").trim()) return json({ ok: true }, origin);
+        if (!body || !body.leadName || !body.leadEmail || !body.agentSlug) {
+          return json({ error: "invalid" }, origin, 400);
+        }
+        return json({ ok: true, routedTo: body.agentSlug }, origin);
+      } catch (err) {
+        return json({ error: "invalid" }, origin, 400);
+      }
+    }
+    if (request.method !== "GET") return json({ error: "method" }, origin, 405);
     try {
       if (url.pathname === "/health") {
         return json({ ok: true, dataset: env.PROPCAST_DATASET || DEFAULT_DATASET }, origin);

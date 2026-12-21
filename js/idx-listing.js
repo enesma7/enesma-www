@@ -1,4 +1,4 @@
-/* Listing detail, gallery, map pin, inquiry form. */
+/* Listing detail, gallery, map pin, attributed inquiry form. */
 (function () {
   var IDX = window.ENESMA_IDX;
   if (!IDX) return;
@@ -19,20 +19,38 @@
     );
   }
 
-  function responderCopy(listing, scoped) {
+  function photoSrc(agent) {
+    var src = String((agent && (agent.img || agent.photoUrl)) || "");
+    if (!src) return "";
+    if (/^(https?:|data:)/i.test(src) || src.charAt(0) === "/") return src;
+    return IDX.root() + src;
+  }
+
+  function responderCopy(listing, agent) {
     var listingAgent = listing.listAgentFullName || "the listing agent";
-    if (scoped) {
-      return "Request a Tour / Ask About This Home. " + scoped.name + " at ENESMA Realty will respond. " +
-        scoped.name + " is not the listing agent unless named below. Listing Agent: " + listingAgent +
-        (listing.listAgentStateLicense ? ", DRE# " + listing.listAgentStateLicense : "") +
-        ". Listing Office: " + (listing.listOfficeName || "") + ".";
-    }
-    return "Request a Tour / Ask About This Home. An ENESMA Realty agent will respond. The responding ENESMA agent is not the listing agent unless named below. Listing Agent: " +
+    var name = agent && agent.name ? agent.name : "Enrique Esparza";
+    return name + " (ENESMA Realty) will respond as your buyer's representative and is not the listing agent unless named in the listing credit below. Listing Agent: " +
       listingAgent + (listing.listAgentStateLicense ? ", DRE# " + listing.listAgentStateLicense : "") +
       ". Listing Office: " + (listing.listOfficeName || "") + ".";
   }
 
-  function render(pack, scoped) {
+  function agentCard(agent) {
+    if (!agent) return "";
+    var src = photoSrc(agent);
+    return (
+      '<div class="idx-agent-card">' +
+        (src ? '<img src="' + IDX.esc(src) + '" alt="">' : "") +
+        "<div>" +
+          "<b>" + IDX.esc(agent.name) + "</b>" +
+          (agent.dre ? "<div>DRE# " + IDX.esc(agent.dre) + "</div>" : "") +
+          (agent.phone ? '<div><a href="tel:' + IDX.esc(String(agent.phone).replace(/[^\d+]/g, "")) + '">' + IDX.esc(agent.phone) + "</a></div>" : "") +
+          (agent.email ? '<div><a href="mailto:' + IDX.esc(agent.email) + '">' + IDX.esc(agent.email) + "</a></div>" : "") +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function render(pack, agent) {
     var host = $("idx-detail");
     var listing = pack.listing;
     if (!listing) {
@@ -40,6 +58,7 @@
       return;
     }
     document.title = IDX.displayAddress(listing) + " · ENESMA Realty";
+    var first = IDX.firstName(agent) || "ENESMA";
     host.innerHTML =
       '<div class="idx-detail-wrap">' +
         gallery(listing) +
@@ -68,15 +87,18 @@
             IDX.disclaimerHtml(pack) +
           "</div>" +
           '<aside class="idx-side">' +
-            "<h2>Request a Tour / Ask About This Home</h2>" +
-            '<p class="idx-form-note" id="idx-responder">' + IDX.esc(responderCopy(listing, scoped)) + "</p>" +
+            "<h2>Schedule a Tour or Ask " + IDX.esc(agent && agent.name ? agent.name : "ENESMA Realty") + "</h2>" +
+            agentCard(agent) +
+            '<p class="idx-form-note" id="idx-responder">' + IDX.esc(responderCopy(listing, agent)) + "</p>" +
             '<form class="idx-form" id="idx-lead-form">' +
+              '<label class="hp" aria-hidden="true">Website<input id="lead-website" name="website" tabindex="-1" autocomplete="off"></label>' +
               '<label for="lead-name">Full name</label><input id="lead-name" name="name" required autocomplete="name">' +
               '<label for="lead-phone">Phone</label><input id="lead-phone" name="phone" required autocomplete="tel">' +
               '<label for="lead-email">Email</label><input id="lead-email" name="email" type="email" required autocomplete="email">' +
+              '<label for="lead-time">Preferred time</label><input id="lead-time" name="preferredTime">' +
               '<label for="lead-msg">Message</label><textarea id="lead-msg" name="message"></textarea>' +
               '<label><input id="lead-consent" type="checkbox" required> I agree to be contacted by ENESMA Realty about my inquiry.</label>' +
-              '<button class="idx-go" type="submit">Send to ' + IDX.esc(scoped ? IDX.firstName(scoped) : "ENESMA Realty") + "</button>" +
+              '<button class="idx-go" type="submit">Send to ' + IDX.esc(first) + "</button>" +
               '<p class="idx-form-note" id="idx-lead-status" hidden></p>' +
             "</form>" +
             '<iframe name="idx-lead-sink" id="idx-lead-sink" title="" hidden></iframe>' +
@@ -90,74 +112,72 @@
       L.tileLayer(cfg.tiles, { attribution: cfg.attribution, maxZoom: 19 }).addTo(map);
       L.marker([listing.latitude, listing.longitude]).addTo(map);
     }
-    bindLead(listing, scoped);
+    bindLead(listing, agent);
   }
 
-  function bindLead(listing, scoped) {
+  function bindLead(listing, agent) {
     var form = $("idx-lead-form");
     if (!form) return;
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var cfg = IDX.cfg.leadForm || {};
-      var fields = cfg.fields || {};
       var status = $("idx-lead-status");
+      var honeypot = $("lead-website");
+      if (honeypot && honeypot.value) return;
       var name = $("lead-name").value.trim();
       var phone = $("lead-phone").value.trim();
       var email = $("lead-email").value.trim();
-      var extra = $("lead-msg").value.trim();
       if (!name || phone.replace(/\D/g, "").length < 10 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !$("lead-consent").checked) {
         status.hidden = false;
         status.textContent = "Please complete name, phone, email, and consent.";
         return;
       }
-      var responder = scoped ? scoped.name + " (" + scoped.slug + ")" : "ENESMA Realty office";
-      var message = [
-        "IDX listing inquiry",
-        "MLS#: " + listing.listingId,
-        "Address: " + IDX.displayAddress(listing),
-        "Responding agent: " + responder,
-        "Listing Agent: " + (listing.listAgentFullName || "") + (listing.listAgentStateLicense ? " DRE# " + listing.listAgentStateLicense : ""),
-        "Listing Office: " + (listing.listOfficeName || ""),
-        extra ? "Message: " + extra : ""
-      ].filter(Boolean).join("\n");
-
-      var post = document.createElement("form");
-      post.method = "POST";
-      post.action = cfg.action;
-      post.target = "idx-lead-sink";
-      post.acceptCharset = "UTF-8";
-      function add(n, v) {
-        var i = document.createElement("input");
-        i.type = "hidden";
-        i.name = n;
-        i.value = v;
-        post.appendChild(i);
-      }
-      add(fields.name, name);
-      add(fields.phone, phone);
-      add(fields.email, email);
-      add(fields.interest, cfg.interestValue || "Buying");
-      add(fields.message, message);
-      add(fields.consent, cfg.consentValue || "I agree to be contacted by ENESMA Realty about my inquiry.");
-      add("fvv", "1");
-      add("pageHistory", "0");
-      document.body.appendChild(post);
-      post.submit();
-      document.body.removeChild(post);
+      var btn = form.querySelector("button");
+      btn.disabled = true;
+      btn.textContent = "Sending…";
       status.hidden = false;
-      status.className = "idx-form-note idx-form-ok";
-      status.textContent = "Thank you. Your inquiry was sent.";
-      form.querySelector("button").disabled = true;
+      status.textContent = "Sending…";
+      var payload = {
+        agentId: (agent && agent.id) || "",
+        agentSlug: (agent && agent.slug) || "enrique-esparza",
+        agentName: (agent && agent.name) || "Enrique Esparza",
+        agentEmail: (agent && agent.email) || "",
+        agentDre: (agent && agent.dre) || "",
+        leadName: name,
+        leadEmail: email,
+        leadPhone: phone,
+        message: $("lead-msg").value.trim(),
+        preferredTime: ($("lead-time") && $("lead-time").value.trim()) || "",
+        inquiryType: "tour_request",
+        property: {
+          mlsId: listing.listingId,
+          address: IDX.displayAddress(listing),
+          city: listing.city || "",
+          state: listing.stateOrProvince || "CA",
+          postalCode: listing.postalCode || "",
+          listPrice: listing.listPrice,
+          status: IDX.statusLabel(listing),
+          listingAgent: listing.listAgentFullName || "",
+          listingAgentDre: listing.listAgentStateLicense || "",
+          listingOffice: listing.listOfficeName || "",
+          listingUrl: window.location.href
+        },
+        sourceUrl: window.location.href,
+        website: ""
+      };
+      window.ENESMA_IDX_LEAD.postLead(payload).then(function () {
+        status.className = "idx-form-note idx-form-ok";
+        status.textContent = "Sent directly to " + payload.agentName + ".";
+        btn.textContent = "Sent";
+      });
     });
   }
 
   function start() {
     var mls = IDX.params().get("mls") || "";
     IDX.whenRoster(function () {
-      var slug = IDX.agentScope();
-      var scoped = slug ? IDX.findAgent(slug) : null;
+      var agent = IDX.resolveAgent({ fallbackBroker: true });
       IDX.listingByMls(mls).then(function (pack) {
-        render(pack, scoped);
+        render(pack, agent);
       }).catch(function () {
         $("idx-detail").innerHTML = '<div class="idx-detail-wrap"><p class="idx-empty">This listing could not be loaded.</p></div>';
       });

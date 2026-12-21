@@ -28,13 +28,58 @@
     return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value || ""));
   }
 
+  var AGENT_STORE = "enesma_idx_agent_v1";
+
+  function readStoredAgent() {
+    try { return JSON.parse(sessionStorage.getItem(AGENT_STORE) || "null"); }
+    catch (e) { return null; }
+  }
+
+  function rememberAgent(agent) {
+    if (!agent || !agent.slug) return;
+    var record = {
+      id: String(agent.id || ""),
+      slug: String(agent.slug || ""),
+      name: String(agent.name || ""),
+      email: String(agent.email || ""),
+      phone: String(agent.phone || ""),
+      dre: String(agent.dre || ""),
+      photoUrl: String(agent.img || agent.photoUrl || ""),
+      title: String(agent.role || agent.title || "")
+    };
+    try { sessionStorage.setItem(AGENT_STORE, JSON.stringify(record)); } catch (e) {}
+    window.ENESMA_ACTIVE_AGENT = agent;
+  }
+
+  function clearAgent() {
+    try { sessionStorage.removeItem(AGENT_STORE); } catch (e) {}
+    window.ENESMA_ACTIVE_AGENT = null;
+  }
+
   function agentScope() {
     var body = document.body;
     var fromBody = body && (body.getAttribute("data-idx-agent") || body.getAttribute("data-agent"));
-    var fromQuery = params().get((cfg.phase2 && cfg.phase2.queryKey) || "agent") || "";
-    var slug = String(fromQuery || fromBody || "").trim().toLowerCase();
+    var q = params();
+    var fromQuery = q.get((cfg.phase2 && cfg.phase2.queryKey) || "agent") || q.get("a") || "";
+    var stored = readStoredAgent();
+    var slug = String(fromQuery || fromBody || (stored && stored.slug) || "").trim().toLowerCase();
     if (!slugOk(slug)) return "";
     return slug;
+  }
+
+  function resolveAgent(options) {
+    options = options || {};
+    var slug = agentScope();
+    var agent = slug ? findAgent(slug) : null;
+    if (!agent && options.fallbackBroker) agent = findAgent("enrique-esparza");
+    if (agent) rememberAgent(agent);
+    return agent;
+  }
+
+  function agentSiteHref(agent) {
+    if (!agent) return root() + "agents/";
+    if (agent.pageHref) return root() + agent.pageHref;
+    return root() + "agents/profile/?a=" + encodeURIComponent(agent.slug);
   }
 
   function findAgent(slug) {
@@ -542,6 +587,11 @@
     agentScope: agentScope,
     findAgent: findAgent,
     firstName: firstName,
+    rememberAgent: rememberAgent,
+    clearAgent: clearAgent,
+    resolveAgent: resolveAgent,
+    readStoredAgent: readStoredAgent,
+    agentSiteHref: agentSiteHref,
     isDemo: isDemo,
     money: money,
     statusKey: statusKey,

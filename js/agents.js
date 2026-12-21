@@ -173,26 +173,70 @@
 
   function profileHtml(a) {
     var base = root();
+    var first = String(a.name || "").split(/\s+/)[0] || a.name;
     return (
-      '<section class="page-body agent-layout">' +
-        '<div class="shell">' +
-          '<p class="back"><a href="' + base + 'agents/">All Agents</a></p>' +
-          '<article class="agent">' +
-            photoBlock(a) +
-            '<div class="agent-body">' +
-              '<div class="agent-info">' +
-                '<p class="agent-kicker">Agent</p>' +
-                '<h1 class="agent-name">' + esc(a.name) + "</h1>" +
-                '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
-                ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
-                contactHtml(a) +
-                '<div class="socials">' + socialRow(a.social) + "</div>" +
-                '<p class="cta-wrap agent-search-cta"><a class="cta" href="' + esc(base + "homes/?agent=" + encodeURIComponent(a.slug)) + '">Search homes with ' + esc(String(a.name || "").split(/\s+/)[0] || a.name) + "</a></p>" +
+      '<section class="agent-site">' +
+        '<div class="agent-site-hero">' +
+          '<div class="shell">' +
+            '<p class="back"><a href="' + base + 'agents/">All Agents</a></p>' +
+            '<article class="agent agent-site-profile">' +
+              photoBlock(a) +
+              '<div class="agent-body">' +
+                '<div class="agent-info">' +
+                  '<p class="agent-kicker">ENESMA Realty</p>' +
+                  '<h1 class="agent-name">' + esc(a.name) + "</h1>" +
+                  '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
+                  ((a.languages && a.languages.length) ? '<p class="agent-langs">' + esc(a.languages.join(" · ")) + "</p>" : "") +
+                  contactHtml(a) +
+                  '<div class="socials">' + socialRow(a.social) + "</div>" +
+                  '<div class="agent-site-ctas">' +
+                    '<a class="cta" href="#agent-idx-search">Search Homes with ' + esc(first) + "</a>" +
+                    '<a class="cta agent-contact-cta" href="#agent-contact">Contact ' + esc(first) + "</a>" +
+                  "</div>" +
+                "</div>" +
+                '<div class="bio">' + (a.bioHtml || "") + "</div>" +
               "</div>" +
-              '<div class="bio">' + (a.bioHtml || "") + "</div>" +
-            "</div>" +
-          "</article>" +
+            "</article>" +
+          "</div>" +
         "</div>" +
+        '<section class="idx-listings agent-site-idx" id="agent-idx-search">' +
+          '<div class="idx-wrap">' +
+            '<div class="idx-lh"><div><h2>Search homes with ' + esc(first) + '</h2><div class="idx-mini-bar red-g" aria-hidden="true"></div><p>Live CRMLS listings. Inquiries from this website go to ' + esc(a.name) + ".</p></div>" +
+            '<a class="idx-viewall" id="agent-view-all" href="' + esc(base + "homes/?agent=" + encodeURIComponent(a.slug)) + '">View All Results →</a></div>' +
+            '<form class="agent-idx-form" id="agent-idx-form">' +
+              '<div class="idx-filters">' +
+                '<input id="agent-idx-q" type="search" placeholder="City, ZIP, address or MLS #" aria-label="Search">' +
+                '<select id="agent-idx-min" aria-label="Min price"><option value="">No min</option><option value="400000">$400,000</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option></select>' +
+                '<select id="agent-idx-max" aria-label="Max price"><option value="">No max</option><option value="500000">$500,000</option><option value="750000">$750,000</option><option value="1000000">$1,000,000</option><option value="1500000">$1,500,000</option></select>' +
+                '<select id="agent-idx-beds" aria-label="Beds"><option value="">Any beds</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select>' +
+                '<select id="agent-idx-baths" aria-label="Baths"><option value="">Any baths</option><option value="2">2+</option><option value="3">3+</option></select>' +
+                '<select id="agent-idx-type" aria-label="Property type"><option value="">Any type</option><option value="Single Family">Single family</option><option value="Condominium">Condo</option><option value="Townhouse">Townhouse</option></select>' +
+                '<select id="agent-idx-sort" aria-label="Sort"><option value="newest">Newest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>' +
+              "</div>" +
+              '<div class="idx-filter-actions"><button class="idx-go" type="submit">Search</button></div>' +
+            "</form>" +
+            '<div id="agent-my-listings" hidden><h3 class="agent-site-subhead">My Listings</h3><div class="idx-grid" id="agent-my-grid"></div></div>' +
+            '<h3 class="agent-site-subhead">Featured &amp; California Homes</h3>' +
+            '<div class="idx-grid" id="agent-search-grid"></div>' +
+            '<div id="agent-idx-note"></div>' +
+          "</div>" +
+        "</section>" +
+        '<section class="agent-site-contact" id="agent-contact">' +
+          '<div class="shell">' +
+            "<h2>Contact " + esc(first) + "</h2>" +
+            '<p class="idx-form-note">Send a message directly to ' + esc(a.name) + " at ENESMA Realty.</p>" +
+            '<form class="idx-form agent-contact-form" id="agent-contact-form">' +
+              '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
+              '<label for="agent-lead-name">Full name</label><input id="agent-lead-name" required autocomplete="name">' +
+              '<label for="agent-lead-phone">Phone</label><input id="agent-lead-phone" required autocomplete="tel">' +
+              '<label for="agent-lead-email">Email</label><input id="agent-lead-email" type="email" required autocomplete="email">' +
+              '<label for="agent-lead-msg">Message</label><textarea id="agent-lead-msg"></textarea>' +
+              '<label><input id="agent-lead-consent" type="checkbox" required> I agree to be contacted by ENESMA Realty about my inquiry.</label>' +
+              '<button class="idx-go" type="submit">Send to ' + esc(first) + "</button>" +
+              '<p class="idx-form-note" id="agent-lead-status" hidden></p>' +
+            "</form>" +
+          "</div>" +
+        "</section>" +
       "</section>"
     );
   }
@@ -209,6 +253,7 @@
         '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
         phone +
         email +
+        '<span class="agent-visit">Visit Website &amp; Search Homes</span>' +
       "</a>"
     );
   }
@@ -303,7 +348,8 @@
 
   function querySlug() {
     var value = "";
-    try { value = new URLSearchParams(location.search).get("a") || ""; }
+    var params = new URLSearchParams(location.search);
+    try { value = params.get("a") || params.get("agent") || ""; }
     catch (e) { value = ""; }
     value = String(value).trim().toLowerCase();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return "";
@@ -340,8 +386,11 @@
         return;
       }
       document.title = agent.name + " · ENESMA Realty";
+      document.body.setAttribute("data-idx-agent", agent.slug);
       main.innerHTML = profileHtml(agent);
       hideBrokenBadges(main);
+      if (window.ENESMA_IDX && window.ENESMA_IDX.rememberAgent) window.ENESMA_IDX.rememberAgent(agent);
+      try { window.dispatchEvent(new Event("enesma-agent-site")); } catch (e) {}
       return;
     }
     var roster = document.getElementById("agent-roster");
@@ -468,6 +517,7 @@
     if (typeof raw.bio === "string") bioHtml = bioHtmlFromText(raw.bio);
     else if (typeof raw.bioHtml === "string") bioHtml = raw.bioHtml;
     return {
+      id: String(raw.id || ""),
       slug: slug,
       name: name,
       role: String(raw.title || raw.role || ""),
