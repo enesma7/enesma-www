@@ -187,7 +187,7 @@
             '<span class="sr-only">Search listings</span>' +
             '<input id="' + ids.q + '" type="search" placeholder="Address, ZIP, neighborhood, or MLS#" aria-label="Address, ZIP, neighborhood, or MLS number">' +
           "</label>" +
-          '<button class="idx-go idx-go-icon" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>' +
+          '<button class="idx-go idx-go-icon" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m20 20-4.2-4.2"/></svg></button>' +
           '<div class="idx-find-filters">' +
             '<button class="idx-filters-toggle" type="button" aria-expanded="false" aria-controls="' + ids.pop + '">Filters</button>' +
             '<div class="idx-filters-pop" id="' + ids.pop + '" hidden>' +
@@ -247,14 +247,13 @@
               sort: "agent-idx-sort"
             }) +
             '<div id="agent-my-listings" hidden><h3 class="agent-site-subhead">My Listings</h3><div id="agent-my-grid"></div><div class="idx-grid idx-grid-compact" id="agent-my-all" hidden></div></div>' +
-            '<h3 class="agent-site-subhead">California Homes</h3>' +
+            '<h3 class="agent-site-subhead">Featured Homes</h3>' +
             '<div class="idx-grid" id="agent-search-grid"></div>' +
           "</div>" +
         "</section>" +
         '<section class="idx-listings agent-site-sold" id="agent-sold" hidden>' +
           '<div class="idx-wrap">' +
-            '<div class="idx-lh"><div><h2>Sold Properties</h2><div class="idx-mini-bar gold-g" aria-hidden="true"></div>' +
-            '<p class="agent-sold-count" id="agent-sold-count"></p></div></div>' +
+            '<div class="idx-lh"><div><h2>Sold Properties</h2><div class="idx-mini-bar gold-g" aria-hidden="true"></div></div></div>' +
             '<div id="agent-sold-grid"></div>' +
             '<div class="idx-grid idx-grid-compact" id="agent-sold-all" hidden></div>' +
           "</div>" +

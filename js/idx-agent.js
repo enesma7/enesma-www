@@ -244,7 +244,6 @@
     var wrap = $("agent-sold");
     var grid = $("agent-sold-grid");
     var all = $("agent-sold-all");
-    var count = $("agent-sold-count");
     var hero = $("agent-sold-hero");
     if (!wrap || !grid) return;
     if (!soldState.listings.length) {
@@ -279,8 +278,6 @@
       if (see) see.addEventListener("click", function () { expandSold(agent); });
     }
     var totalCount = soldState.total || listings.length;
-    var label = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s") + " · Highest to Lowest";
-    if (count) count.textContent = label;
     IDX.placeDisclaimer({ lastUpdated: soldState.updatedAt, mode: "live" });
     if (hero) {
       hero.hidden = false;

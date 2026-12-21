@@ -19,14 +19,15 @@
     var beds = ($("#idx-beds", form) || {}).value || "";
     var baths = ($("#idx-baths", form) || {}).value || "";
     var type = ($("#idx-type", form) || {}).value || "";
+    var status = ($("#idx-status", form) || {}).value || "";
     if (minPrice) q.set("minPrice", minPrice);
     if (maxPrice) q.set("maxPrice", maxPrice);
     if (beds) q.set("beds", beds);
     if (baths) q.set("baths", baths);
     if (type) q.set("type", type);
-    if (tab === "sold") q.set("status", "Sold");
-    else if (tab === "rent") q.set("type", type || "Residential Lease");
-    else if (!q.get("status")) q.set("status", "");
+    if (status) q.set("status", status);
+    else if (tab === "sold") q.set("status", "Sold");
+    if (tab === "rent") q.set("type", type || "Residential Lease");
     var agent = IDX.agentScope();
     if (agent) q.set("agent", agent);
     return q;
