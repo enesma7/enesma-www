@@ -243,7 +243,7 @@
             }) +
             '<div id="agent-my-listings" hidden><h3 class="agent-site-subhead">My Listings</h3><div id="agent-my-grid"></div><div class="idx-grid idx-grid-compact" id="agent-my-all" hidden></div></div>' +
             '<h3 class="agent-site-subhead">Featured Homes</h3>' +
-            '<div class="idx-grid" id="agent-search-grid"></div>' +
+            '<div id="agent-search-grid"></div>' +
           "</div>" +
         "</section>" +
         '<section class="idx-listings agent-site-sold" id="agent-sold" hidden>' +

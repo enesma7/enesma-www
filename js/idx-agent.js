@@ -58,6 +58,35 @@
     return IDX.cardHtml(listing, { compact: true });
   }
 
+  function featuredSearchHref(agent, query) {
+    var q = new URLSearchParams();
+    query = query || {};
+    ["q", "minPrice", "maxPrice", "beds", "baths", "type", "status", "sort"].forEach(function (key) {
+      if (query[key]) q.set(key, query[key]);
+    });
+    if (agent && agent.slug) q.set("a", agent.slug);
+    var path = (IDX.cfg && IDX.cfg.searchPath) || "homes/";
+    var s = q.toString();
+    return IDX.root() + path + (s ? "?" + s : "");
+  }
+
+  function renderFeaturedHomes(agent, listings, query) {
+    var grid = $("agent-search-grid");
+    if (!grid) return;
+    listings = listings || [];
+    if (!listings.length) {
+      grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
+      return;
+    }
+    var shown = listings.slice(0, SLIDER_MAX);
+    var html = shown.map(compactCard).join("");
+    if (listings.length > SLIDER_MAX) {
+      html += IDX.seeAllLinkHtml(featuredSearchHref(agent, query), listings.length - SLIDER_MAX);
+    }
+    grid.innerHTML = IDX.sliderHtml(html);
+    IDX.bindSliders(grid);
+  }
+
   function renderMine(agent) {
     var myWrap = $("agent-my-listings");
     var myGrid = $("agent-my-grid");
@@ -118,12 +147,7 @@
       var results = (packs[1].listings || []).filter(function (listing) {
         return IDX.listingMatchesStatus(listing, query.status);
       });
-      var grid = $("agent-search-grid");
-      if (grid) {
-        grid.innerHTML = results.length
-          ? results.slice(0, 6).map(function (listing) { return IDX.cardHtml(listing); }).join("")
-          : '<p class="idx-empty">No listings match those filters.</p>';
-      }
+      renderFeaturedHomes(agent, results, query);
       IDX.placeDisclaimer(packs[1]);
     }).catch(function () {
       var grid = $("agent-search-grid");

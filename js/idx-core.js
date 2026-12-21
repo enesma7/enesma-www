@@ -402,6 +402,16 @@
     );
   }
 
+  function seeAllLinkHtml(href, count) {
+    var extra = Number(count) > 0 ? String(count) + " more" : "";
+    return (
+      '<a class="idx-card idx-card-compact idx-see-all" href="' + esc(href) + '">' +
+        "<span>See All</span>" +
+        (extra ? "<small>" + esc(extra) + "</small>" : "") +
+      "</a>"
+    );
+  }
+
   function sliderHtml(inner) {
     return (
       '<div class="idx-slider" data-slider>' +
@@ -865,6 +875,7 @@
     placeDisclaimer: placeDisclaimer,
     cardHtml: cardHtml,
     seeAllTileHtml: seeAllTileHtml,
+    seeAllLinkHtml: seeAllLinkHtml,
     sliderHtml: sliderHtml,
     bindSliders: bindSliders,
     statusOptionsHtml: statusOptionsHtml,
