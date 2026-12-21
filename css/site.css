@@ -47,7 +47,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: var(--header); }
+html { scroll-behavior: smooth; scroll-padding-top: 65px; }
 html, body { margin: 0; padding: 0; }
 body {
   min-height: 100vh;
@@ -56,7 +56,7 @@ body {
   font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 17px;
   line-height: 1.5;
-  padding-top: var(--header);
+  padding-top: 65px;
 }
 img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
@@ -345,14 +345,15 @@ body.nav-lock { overflow: hidden; }
 }
 .slogan span { white-space: nowrap; }
 
-/* Home hero matches the Agent Hub: lockup-sized band, 40% Rocket Black veil,
-   footage with no poster. 634/1100 is the Hub lockup image ratio. */
+/* Home hero is a compact cinematic banner around the centered ENESMA logo. */
 .home-hero {
-  --lockup: min(420px, 78vw);
+  --lockup: min(380px, 72vw);
   position: relative;
   display: grid;
   place-items: center;
-  min-height: min(68vh, 620px);
+  height: 328px;
+  min-height: 328px;
+  max-height: 328px;
   overflow: hidden;
   background: #000007;
   color: var(--white);
@@ -366,6 +367,7 @@ body.nav-lock { overflow: hidden; }
   height: 100%;
   max-width: none;
   object-fit: cover;
+  object-position: center;
   opacity: 1;
   background: transparent;
 }
@@ -391,13 +393,13 @@ body.nav-lock { overflow: hidden; }
   align-items: center;
   justify-content: center;
   width: var(--lockup);
-  min-height: calc(var(--lockup) * 0.576364);
-  padding: 18px 16px 20px;
+  min-height: 0;
+  padding: 0 16px;
 }
 .hero-logo {
   width: 100%;
   height: auto;
-  margin: 0 auto 8px;
+  margin: 0 auto;
   filter: drop-shadow(0 10px 22px rgba(0, 0, 7, 0.55));
 }
 .hero-kicker {
@@ -425,9 +427,14 @@ body.nav-lock { overflow: hidden; }
   text-shadow: 0 1px 10px rgba(0, 0, 7, 0.7);
   text-transform: uppercase;
 }
-@media (max-width: 880px) {
-  .home-hero { --lockup: min(340px, 84vw); min-height: min(58vh, 480px); }
-  .hero-lockup { padding: 14px 12px 16px; }
+@media (max-width: 768px) {
+  .home-hero {
+    --lockup: min(292px, 76vw);
+    height: 236px;
+    min-height: 236px;
+    max-height: 236px;
+  }
+  .hero-lockup { padding: 0 12px; }
 }
 .home-tiles { padding: 36px 0 80px; }
 .tile-grid {

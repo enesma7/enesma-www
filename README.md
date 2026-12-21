@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=16`. `site.js` is `?v=15`. `agents.js` is `?v=17`. IDX assets use `css/idx.css?v=11`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=17`. `site.js` is `?v=15`. `agents.js` is `?v=17`. IDX assets use `css/idx.css?v=12`.
 
 ## Pages
 
