@@ -70,9 +70,17 @@
     var grid = document.getElementById("idx-featured-grid");
     if (!grid) return;
     IDX.featured().then(function (pack) {
-      var listings = (pack.listings || []).filter(function (listing) {
+      var all = pack.listings || [];
+      var listings = all.filter(function (listing) {
         return IDX.featuredHomeStatus(listing);
       });
+      if (!listings.length) {
+        /* No Coming Soon / Active office listings right now: show Under Contract
+           office listings instead of an empty Featured Homes section. */
+        listings = all.filter(function (listing) {
+          return IDX.statusKey(listing) === "contract";
+        });
+      }
       if (!listings.length) {
         grid.innerHTML = '<p class="idx-empty">No featured listings are available to display right now.</p>';
       } else {

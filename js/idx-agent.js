@@ -29,11 +29,17 @@
     return slug ? IDX.findAgent(slug) : null;
   }
 
+  function dreKey(value) {
+    return String(value == null ? "" : value).replace(/\D/g, "").replace(/^0+/, "");
+  }
+
   function mine(listing, agent) {
     if (!listing || !agent) return false;
-    var dre = String(agent.dre || "").replace(/\D/g, "");
-    var listingDre = String(listing.listAgentStateLicense || "").replace(/\D/g, "");
+    var dre = dreKey(agent.dre);
+    var listingDre = dreKey(listing.listAgentStateLicense);
+    var coDre = dreKey(listing.coListAgentStateLicense);
     if (dre && listingDre && dre === listingDre) return true;
+    if (dre && coDre && dre === coDre) return true;
     var name = String(agent.name || "").trim().toLowerCase();
     var listingName = String(listing.listAgentFullName || "").trim().toLowerCase();
     return !!(name && listingName && listingName === name);
@@ -136,12 +142,20 @@
 
     var query = readQuery();
     Promise.all([
-      IDX.featured(),
-      IDX.search(query)
+      IDX.agentListings(agent.dre).catch(function () { return { listings: [] }; }),
+      IDX.search(query),
+      IDX.featured().catch(function () { return { listings: [] }; })
     ]).then(function (packs) {
-      mineState.listings = (packs[0].listings || []).filter(function (listing) {
-        return mine(listing, agent) && IDX.myListingStatus(listing);
+      var seen = {};
+      var mineList = [];
+      (packs[0].listings || []).concat(packs[2].listings || []).forEach(function (listing) {
+        if (!mine(listing, agent) || !IDX.myListingStatus(listing)) return;
+        var key = String(listing.listingId || listing.listingKey || "");
+        if (key && seen[key]) return;
+        if (key) seen[key] = true;
+        mineList.push(listing);
       });
+      mineState.listings = IDX.sortAgentListings(mineList);
       mineState.expanded = false;
       renderMine(agent);
       var results = (packs[1].listings || []).filter(function (listing) {

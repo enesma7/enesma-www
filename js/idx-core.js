@@ -152,6 +152,9 @@
     var office = String(listing.listOfficeName || listing.listingOffice || "").toLowerCase();
     var mls = String(listing.listOfficeMlsId || "");
     if (mls === "IGEN01" || office.indexOf("enesma") !== -1) return true;
+    // A known non-ENESMA listing office (e.g. an agent's listing still held by a
+    // former brokerage) is credited to that brokerage: "Listed by <Brokerage Name>".
+    if (mls || office) return false;
     var dre = String(listing.listAgentStateLicense || listing.listingAgentDre || "").replace(/\D/g, "");
     var name = String(listing.listAgentFullName || listing.listingAgent || "").trim().toLowerCase();
     var agents = window.ENESMA_AGENTS || [];
@@ -576,6 +579,8 @@
       listAgentFullName: raw.ListAgentFullName || raw.listAgentFullName || "",
       listAgentMlsId: raw.ListAgentMlsId || raw.listAgentMlsId || "",
       listAgentStateLicense: raw.ListAgentStateLicense || raw.listAgentStateLicense || "",
+      coListAgentFullName: raw.CoListAgentFullName || raw.coListAgentFullName || "",
+      coListAgentStateLicense: raw.CoListAgentStateLicense || raw.coListAgentStateLicense || "",
       listOfficeName: raw.ListOfficeName || raw.listOfficeName || "",
       listOfficeMlsId: raw.ListOfficeMlsId || raw.listOfficeMlsId || "",
       listOfficePhone: raw.ListOfficePhone || raw.listOfficePhone || "",
@@ -807,6 +812,41 @@
     });
   }
 
+  function dreKey(value) {
+    return String(value == null ? "" : value).replace(/\D/g, "").replace(/^0+/, "");
+  }
+
+  function sortAgentListings(listings) {
+    var rank = { soon: 0, active: 1, contract: 2 };
+    function stamp(listing) {
+      return Date.parse(listing.onMarketTimestamp || listing.listingContractDate || listing.modificationTimestamp || "") || 0;
+    }
+    return listings.slice().sort(function (a, b) {
+      var ra = rank[statusKey(a)], rb = rank[statusKey(b)];
+      if (ra == null) ra = 9;
+      if (rb == null) rb = 9;
+      return (ra - rb) || (stamp(b) - stamp(a));
+    });
+  }
+
+  /* Every Active / Coming Soon / Under Contract listing where this agent is the
+     listing or co-listing agent, by the agent's own DRE, regardless of which
+     brokerage office the listing sits under in CRMLS. */
+  function agentListings(dre) {
+    var digits = String(dre == null ? "" : dre).replace(/\D/g, "");
+    if (isDemo() || !digits) return featured();
+    return loadJson(liveUrl("/agent-listings", { dre: digits })).then(function (data) {
+      if (!data || data.ok === false) throw new Error("agent-listings");
+      return {
+        mode: data.mode || "live",
+        lastUpdated: data.lastUpdated,
+        listings: (data.listings || []).map(normalize).filter(Boolean)
+      };
+    }).catch(function () {
+      return featured();
+    });
+  }
+
   function featured() {
     if (isDemo()) return demoFeatured();
     return loadJson(liveUrl("/featured", {})).then(function (data) {
@@ -916,6 +956,9 @@
     queryFromLocation: queryFromLocation,
     search: search,
     featured: featured,
+    agentListings: agentListings,
+    sortAgentListings: sortAgentListings,
+    dreKey: dreKey,
     listingByMls: listingByMls,
     whenRoster: whenRoster
   };
