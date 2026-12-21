@@ -79,7 +79,9 @@
   function agentSiteHref(agent) {
     if (!agent) return root() + "agents/";
     if (agent.pageHref) return root() + agent.pageHref;
-    return root() + "agents/profile/?a=" + encodeURIComponent(agent.slug);
+    var key = String(agent.name || agent.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (key) return root() + key + "/";
+    return root() + "agents/";
   }
 
   function findAgent(slug) {
@@ -285,22 +287,52 @@
     }
   }
 
+  function listingAgentName(listing) {
+    return String((listing && (listing.listAgentFullName || listing.listingAgent)) || "").trim();
+  }
+
+  function listingOfficeName(listing) {
+    return String((listing && (listing.listOfficeName || listing.listingOffice)) || "").trim();
+  }
+
+  function listingContactInfo(listing) {
+    var info = String((listing && (listing.idxContactInfo || listing.IDXContactInfo)) || "").trim();
+    if (info) return info;
+    return String((listing && listing.listOfficePhone) || "").trim();
+  }
+
+  function stripOfficeDre(text) {
+    return String(text || "").replace(/\b0*2452262\b/g, "").replace(/\s{2,}/g, " ").trim();
+  }
+
   function attributionHtml(listing) {
-    var agent = String((listing && (listing.listAgentFullName || listing.listingAgent)) || "").trim();
-    var office = "";
-    if (!isInHouseListing(listing)) {
-      office = String((listing && (listing.listOfficeName || listing.listingOffice)) || "").trim();
-    }
-    var credit = "";
-    if (agent && office) credit = esc(agent) + " | " + esc(office);
-    else if (agent) credit = esc(agent);
-    else if (office) credit = esc(office);
-    if (!credit) return "";
+    var agent = stripOfficeDre(listingAgentName(listing));
+    var office = stripOfficeDre(listingOfficeName(listing));
+    var label = isInHouseListing(listing) ? (agent || office) : (office || agent);
+    if (!label) return "";
     return (
       '<div class="idx-attr">' +
-        '<div class="idx-attr-line">Listing courtesy of ' + credit + "</div>" +
+        '<div class="idx-attr-line">Listed by ' + esc(label) + "</div>" +
       "</div>"
     );
+  }
+
+  function detailAttributionHtml(listing) {
+    var agent = stripOfficeDre(listingAgentName(listing));
+    var office = stripOfficeDre(listingOfficeName(listing));
+    var contact = stripOfficeDre(listingContactInfo(listing));
+    var lines = [];
+    if (agent) lines.push('<div class="idx-attr-line">Listed by ' + esc(agent) + "</div>");
+    else if (office) lines.push('<div class="idx-attr-line">Listed by ' + esc(office) + "</div>");
+    if (office && agent) lines.push('<div class="idx-attr-line">' + esc(office) + "</div>");
+    if (contact && contact !== office && contact !== agent) {
+      lines.push('<div class="idx-attr-line">' + esc(contact) + "</div>");
+    }
+    if (!isInHouseListing(listing)) {
+      lines.push('<div class="idx-attr-line">Advertised by ENESMA Realty</div>');
+    }
+    if (!lines.length) return "";
+    return '<div class="idx-attr">' + lines.join("") + "</div>";
   }
 
   function disclaimerHtml(meta) {
@@ -871,6 +903,7 @@
     searchHref: searchHref,
     formatWhen: formatWhen,
     attributionHtml: attributionHtml,
+    detailAttributionHtml: detailAttributionHtml,
     disclaimerHtml: disclaimerHtml,
     placeDisclaimer: placeDisclaimer,
     cardHtml: cardHtml,
