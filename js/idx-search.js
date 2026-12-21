@@ -8,6 +8,7 @@
   function $(id) { return document.getElementById(id); }
 
   function readForm() {
+    var status = ($("idx-status") || {}).value || "";
     return {
       q: ($("idx-q") || {}).value || "",
       minPrice: ($("idx-min") || {}).value || "",
@@ -15,7 +16,7 @@
       beds: ($("idx-beds") || {}).value || "",
       baths: ($("idx-baths") || {}).value || "",
       type: ($("idx-type") || {}).value || "",
-      status: ($("idx-status") || {}).value || "",
+      status: IDX.isDefaultStatus(status) ? "" : status,
       sort: ($("idx-sort") || {}).value || "newest",
       agent: IDX.agentScope()
     };
@@ -28,7 +29,7 @@
     if ($("idx-beds")) $("idx-beds").value = query.beds || "";
     if ($("idx-baths")) $("idx-baths").value = query.baths || "";
     if ($("idx-type")) $("idx-type").value = query.type || "";
-    if ($("idx-status")) $("idx-status").value = query.status || "";
+    if ($("idx-status")) $("idx-status").value = IDX.isDefaultStatus(query.status) ? "" : (query.status || "");
     if ($("idx-sort")) $("idx-sort").value = query.sort || "newest";
   }
 
@@ -79,11 +80,14 @@
     var grid = $("idx-results-grid");
     var count = $("idx-count");
     var note = $("idx-search-note");
-    if (count) count.textContent = pack.listings.length + (pack.listings.length === 1 ? " home" : " homes");
-    if (!pack.listings.length) grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
-    else grid.innerHTML = pack.listings.map(function (listing) { return IDX.cardHtml(listing); }).join("");
+    var listings = (pack.listings || []).filter(function (listing) {
+      return IDX.listingMatchesStatus(listing, readForm().status);
+    });
+    if (count) count.textContent = listings.length + (listings.length === 1 ? " home" : " homes");
+    if (!listings.length) grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
+    else grid.innerHTML = listings.map(function (listing) { return IDX.cardHtml(listing); }).join("");
     if (note) note.innerHTML = IDX.disclaimerHtml(pack);
-    plot(pack.listings);
+    plot(listings);
   }
 
   function run() {
@@ -97,6 +101,7 @@
   function bind() {
     var form = $("idx-search-form");
     if (!form) return;
+    IDX.bindFilterPopover(form);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       run();
@@ -132,24 +137,13 @@
         banner.hidden = false;
         var photo = agent.img || agent.photoUrl || "";
         if (photo && !/^(https?:|\/)/i.test(photo)) photo = IDX.root() + photo;
+        var phone = agent.phone ? IDX.formatPhone(agent.phone) : "";
+        var tel = agent.phone ? IDX.telHref(agent.phone) : "";
         banner.innerHTML =
           (photo ? '<img src="' + IDX.esc(photo) + '" alt="">' : "") +
-          "<div><b>Searching with " + IDX.esc(agent.name) + (agent.dre ? " · DRE #" + IDX.esc(agent.dre) : "") + "</b>" +
-          (agent.phone ? "<div>" + IDX.esc(agent.phone) + "</div>" : "") +
-          '<div class="idx-agent-banner-links"><a href="' + IDX.esc(IDX.agentSiteHref(agent)) + '">Back to ' + IDX.esc(IDX.firstName(agent)) + "'s Website</a>" +
-          '<button type="button" id="idx-clear-agent">Browse without agent</button></div></div>';
-        var clear = $("idx-clear-agent");
-        if (clear) clear.addEventListener("click", function () {
-          IDX.clearAgent();
-          var q = IDX.queryFromLocation();
-          delete q.agent;
-          location.href = IDX.root() + "homes/" + (function () {
-            var p = new URLSearchParams();
-            Object.keys(q).forEach(function (k) { if (q[k] && k !== "agent") p.set(k, q[k]); });
-            var s = p.toString();
-            return s ? "?" + s : "";
-          })();
-        });
+          "<div><b>Searching with " + IDX.esc(agent.name) + "</b>" +
+          (phone ? "<div>" + (tel ? '<a href="' + IDX.esc(tel) + '">' + IDX.esc(phone) + "</a>" : IDX.esc(phone)) + "</div>" : "") +
+          '<div class="idx-agent-banner-links"><a href="' + IDX.esc(IDX.agentSiteHref(agent)) + '">Back to ' + IDX.esc(IDX.firstName(agent)) + "'s Website</a></div></div>";
       }
       run();
     });

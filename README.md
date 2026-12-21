@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=14`. `site.js` is `?v=14`. `agents.js` is `?v=9`. IDX assets use `?v=1`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=15`. `site.js` is `?v=15`. `agents.js` is `?v=13`. IDX assets use `css/idx.css?v=7`.
 
 ## Pages
 
@@ -45,7 +45,7 @@ Each slug in `badges` is a separate overlay at the bottom right of the profile p
 
 ## IDX preview and live CRMLS
 
-The public pages read live CRMLS listings from `https://enesma-idx.enesma.workers.dev`. If that Worker is unreachable, the site falls back to the sample listings in `data/idx-demo.json`. Featured Listings stay limited to the ENESMA office. Listing cards show Listing Agent and Listing Office credit, CRMLS source language, and a last-updated time. Each agent page is a full website with embedded IDX search, a Sold Properties section of that agent's closed sales from highest close price to lowest, a direct contact form, and persistent `?agent=<slug>` attribution. Sold cards show the primary photo only, close price, sold month, Listing Agent / Listing Office credit, and a link that keeps `?agent=<slug>` so inquiries stay with that agent. The section stays hidden when the agent has no DRE or no closed sales. Listing and contact inquiries post to the Worker `/lead` route, then fall back to the existing Google Form only if that request fails.
+The public pages read live CRMLS listings from `https://enesma-idx.enesma.workers.dev`. If that Worker is unreachable, the site falls back to the sample listings in `data/idx-demo.json`. Featured Listings stay limited to the ENESMA office and show only Active and Coming Soon homes in a horizontal slider, with View All Listings under the slider. Search on `/`, `/homes/`, and every agent website uses a square icon search button and a Filters dropdown, and defaults to Coming Soon and Active; Pending, Active Under Contract, and Sold appear only when chosen in Filters. Listing cards show Listing Agent and Listing Office credit once for outside brokerages, with no DRE number. In-house ENESMA listings show the listing agent's name only. CRMLS source language and a last-updated time stay on the page. Each agent page is a full website with embedded IDX search, a My Listings slider, a Sold Properties slider of that agent's closed sales from highest close price to lowest, a direct contact form, and persistent `?agent=<slug>` attribution. Sold cards show the primary photo only, close price, sold month, address, and beds/baths/sqft, and a link that keeps `?agent=<slug>` so inquiries stay with that agent. The section stays hidden when the agent has no DRE or no closed sales. Listing and contact inquiries post to the Worker `/lead` route, then fall back to the existing Google Form only if that request fails.
 
 Worker deploy steps are in `idx-worker/README.md`. The Rule 19.2.18 checklist is in `idx-worker/CRMLS-PRELAUNCH.md`. Do not merge IDX to production until Enrique approves.
 

@@ -151,7 +151,7 @@ function buildFilter(url, env, officeOnly) {
     else if (/sold|closed/i.test(status)) parts.push("StandardStatus eq 'Closed'");
     else if (/active/i.test(status)) parts.push("StandardStatus eq 'Active'");
   } else if (!officeOnly) {
-    parts.push("(StandardStatus eq 'Active' or StandardStatus eq 'Coming Soon' or StandardStatus eq 'Active Under Contract' or StandardStatus eq 'Pending')");
+    parts.push("(StandardStatus eq 'Active' or StandardStatus eq 'Coming Soon')");
   }
   return parts.join(" and ");
 }
@@ -195,7 +195,7 @@ async function search(url, env, officeOnly) {
     mode: "live",
     lastUpdated: stamps[stamps.length - 1] || new Date().toISOString(),
     count: data["@odata.count"] != null ? data["@odata.count"] : listings.length,
-    listings: officeOnly ? listings.slice(0, 4) : listings
+    listings: officeOnly ? listings.slice(0, 12) : listings
   };
 }
 

@@ -1,4 +1,4 @@
-/* Listing detail, gallery, map pin, attributed inquiry form. */
+/* Listing detail, single-photo gallery, map pin, attributed inquiry form. */
 (function () {
   var IDX = window.ENESMA_IDX;
   if (!IDX) return;
@@ -7,16 +7,70 @@
 
   function gallery(listing) {
     var photos = IDX.photosOf(listing);
-    var main = photos[0] || "";
-    var rest = photos.slice(1, 3);
+    if (!photos.length) {
+      return '<div class="idx-gallery idx-gallery-single"><div class="idx-slide-stage"><div class="idx-slide-empty"></div></div></div>';
+    }
+    var slides = photos.map(function (src, i) {
+      return '<div class="idx-slide' + (i === 0 ? " on" : "") + '" data-slide="' + i + '">' +
+        '<img src="' + IDX.esc(src) + '" alt=""' + (i === 0 ? "" : ' loading="lazy" decoding="async"') + ">" +
+      "</div>";
+    }).join("");
+    var many = photos.length > 1;
     return (
-      '<div class="idx-gallery">' +
-        (main ? '<img class="main" src="' + IDX.esc(main) + '" alt="">' : '<div class="main"></div>') +
-        '<div class="idx-thumbs">' +
-          rest.map(function (src) { return '<img src="' + IDX.esc(src) + '" alt="">'; }).join("") +
+      '<div class="idx-gallery idx-gallery-single" data-gallery>' +
+        '<div class="idx-slide-stage">' +
+          slides +
+          (many ? '<button type="button" class="idx-slide-btn idx-slide-prev" aria-label="Previous photo">‹</button>' : "") +
+          (many ? '<button type="button" class="idx-slide-btn idx-slide-next" aria-label="Next photo">›</button>' : "") +
+          (many ? '<div class="idx-slide-count" data-slide-count>1 / ' + photos.length + "</div>" : "") +
         "</div>" +
       "</div>"
     );
+  }
+
+  function bindGallery(root) {
+    var galleryEl = (root || document).querySelector("[data-gallery]");
+    if (!galleryEl || galleryEl._bound) return;
+    galleryEl._bound = true;
+    var slides = galleryEl.querySelectorAll(".idx-slide");
+    var count = galleryEl.querySelector("[data-slide-count]");
+    var index = 0;
+    function show(next) {
+      if (!slides.length) return;
+      index = (next + slides.length) % slides.length;
+      for (var i = 0; i < slides.length; i++) slides[i].classList.toggle("on", i === index);
+      if (count) count.textContent = (index + 1) + " / " + slides.length;
+    }
+    var prev = galleryEl.querySelector(".idx-slide-prev");
+    var next = galleryEl.querySelector(".idx-slide-next");
+    if (prev) prev.addEventListener("click", function () { show(index - 1); });
+    if (next) next.addEventListener("click", function () { show(index + 1); });
+    var startX = 0;
+    var startY = 0;
+    galleryEl.addEventListener("touchstart", function (e) {
+      var t = e.changedTouches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+    }, { passive: true });
+    galleryEl.addEventListener("touchend", function (e) {
+      var t = e.changedTouches[0];
+      var dx = t.clientX - startX;
+      var dy = t.clientY - startY;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      show(index + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+
+  function bindDetails(root) {
+    var toggle = (root || document).querySelector("[data-details-toggle]");
+    var panel = (root || document).querySelector("[data-details-panel]");
+    if (!toggle || !panel) return;
+    toggle.addEventListener("click", function () {
+      var open = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", open ? "false" : "true");
+      panel.hidden = open;
+      panel.classList.toggle("is-open", !open);
+    });
   }
 
   function photoSrc(agent) {
@@ -26,24 +80,23 @@
     return IDX.root() + src;
   }
 
-  function responderCopy(listing, agent) {
-    var listingAgent = listing.listAgentFullName || "the listing agent";
+  function responderCopy(agent) {
     var name = agent && agent.name ? agent.name : "Enrique Esparza";
-    return name + " (ENESMA Realty) will respond as your buyer's representative and is not the listing agent unless named in the listing credit below. Listing Agent: " +
-      listingAgent + (listing.listAgentStateLicense ? ", DRE# " + listing.listAgentStateLicense : "") +
-      ". Listing Office: " + (listing.listOfficeName || "") + ".";
+    return name + " will respond as your buyer's representative and is not the listing agent unless named in the listing credit above.";
   }
 
   function agentCard(agent) {
     if (!agent) return "";
     var src = photoSrc(agent);
+    var phone = agent.phone ? IDX.formatPhone(agent.phone) : "";
+    var tel = agent.phone ? IDX.telHref(agent.phone) : "";
     return (
       '<div class="idx-agent-card">' +
         (src ? '<img src="' + IDX.esc(src) + '" alt="">' : "") +
         "<div>" +
           "<b>" + IDX.esc(agent.name) + "</b>" +
           (agent.dre ? "<div>DRE# " + IDX.esc(agent.dre) + "</div>" : "") +
-          (agent.phone ? '<div><a href="tel:' + IDX.esc(String(agent.phone).replace(/[^\d+]/g, "")) + '">' + IDX.esc(agent.phone) + "</a></div>" : "") +
+          (phone ? '<div><a href="' + IDX.esc(tel) + '">' + IDX.esc(phone) + "</a></div>" : "") +
           (agent.email ? '<div><a href="mailto:' + IDX.esc(agent.email) + '">' + IDX.esc(agent.email) + "</a></div>" : "") +
         "</div>" +
       "</div>"
@@ -59,6 +112,7 @@
     }
     document.title = IDX.displayAddress(listing) + " · ENESMA Realty";
     var first = IDX.firstName(agent) || "ENESMA";
+    var remarks = listing.publicRemarks || "";
     host.innerHTML =
       '<div class="idx-detail-wrap">' +
         gallery(listing) +
@@ -73,7 +127,14 @@
         IDX.attributionHtml(listing) +
         '<div class="idx-detail-grid">' +
           "<div>" +
-            '<p class="idx-copy">' + IDX.esc(listing.publicRemarks || "") + "</p>" +
+            '<div class="idx-details">' +
+              '<button type="button" class="idx-details-toggle" data-details-toggle aria-expanded="false">' +
+                "<b>Property Details</b><span aria-hidden=\"true\"></span>" +
+              "</button>" +
+              '<div class="idx-details-panel" data-details-panel hidden>' +
+                (remarks ? '<p class="idx-copy">' + IDX.esc(remarks) + "</p>" : '<p class="idx-copy">No additional description is available for this listing.</p>') +
+              "</div>" +
+            "</div>" +
             '<div class="idx-keys">' +
               "<div><span>Beds</span>" + IDX.esc(listing.bedroomsTotal) + "</div>" +
               "<div><span>Baths</span>" + IDX.esc(listing.bathroomsTotalDecimal || listing.bathroomsTotalInteger) + "</div>" +
@@ -89,7 +150,7 @@
           '<aside class="idx-side">' +
             "<h2>Schedule a Tour or Ask " + IDX.esc(agent && agent.name ? agent.name : "ENESMA Realty") + "</h2>" +
             agentCard(agent) +
-            '<p class="idx-form-note" id="idx-responder">' + IDX.esc(responderCopy(listing, agent)) + "</p>" +
+            '<p class="idx-form-note" id="idx-responder">' + IDX.esc(responderCopy(agent)) + "</p>" +
             '<form class="idx-form" id="idx-lead-form">' +
               '<label class="hp" aria-hidden="true">Website<input id="lead-website" name="website" tabindex="-1" autocomplete="off"></label>' +
               '<label for="lead-name">Full name</label><input id="lead-name" name="name" required autocomplete="name">' +
@@ -105,6 +166,9 @@
           "</aside>" +
         "</div>" +
       "</div>";
+
+    bindGallery(host);
+    bindDetails(host);
 
     if (typeof L !== "undefined" && listing.latitude && listing.longitude) {
       var cfg = (IDX.cfg && IDX.cfg.map) || {};

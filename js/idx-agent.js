@@ -3,6 +3,8 @@
   var IDX = window.ENESMA_IDX;
   if (!IDX) return;
 
+  var SLIDER_MAX = 10;
+
   function $(id) { return document.getElementById(id); }
 
   var soldState = {
@@ -12,8 +14,14 @@
     total: 0,
     hasMore: false,
     loading: false,
+    expanded: false,
     updatedAt: "",
     req: 0
+  };
+
+  var mineState = {
+    listings: [],
+    expanded: false
   };
 
   function currentAgent() {
@@ -32,6 +40,7 @@
   }
 
   function readQuery() {
+    var status = ($("agent-idx-status") || {}).value || "";
     return {
       q: ($("agent-idx-q") || {}).value || "",
       minPrice: ($("agent-idx-min") || {}).value || "",
@@ -39,9 +48,56 @@
       beds: ($("agent-idx-beds") || {}).value || "",
       baths: ($("agent-idx-baths") || {}).value || "",
       type: ($("agent-idx-type") || {}).value || "",
+      status: IDX.isDefaultStatus(status) ? "" : status,
       sort: ($("agent-idx-sort") || {}).value || "newest",
       agent: IDX.agentScope()
     };
+  }
+
+  function compactCard(listing) {
+    return IDX.cardHtml(listing, { compact: true });
+  }
+
+  function renderMine(agent) {
+    var myWrap = $("agent-my-listings");
+    var myGrid = $("agent-my-grid");
+    var myAll = $("agent-my-all");
+    if (!myWrap || !myGrid) return;
+    var listings = mineState.listings || [];
+    if (!listings.length) {
+      myWrap.hidden = true;
+      myGrid.innerHTML = "";
+      if (myAll) {
+        myAll.hidden = true;
+        myAll.innerHTML = "";
+      }
+      return;
+    }
+    myWrap.hidden = false;
+    if (mineState.expanded) {
+      myGrid.innerHTML = "";
+      myGrid.hidden = true;
+      if (myAll) {
+        myAll.hidden = false;
+        myAll.innerHTML = listings.map(compactCard).join("");
+      }
+      return;
+    }
+    myGrid.hidden = false;
+    if (myAll) {
+      myAll.hidden = true;
+      myAll.innerHTML = "";
+    }
+    var shown = listings.slice(0, SLIDER_MAX);
+    var html = shown.map(compactCard).join("");
+    if (listings.length > SLIDER_MAX) html += IDX.seeAllTileHtml(listings.length - SLIDER_MAX);
+    myGrid.innerHTML = IDX.sliderHtml(html);
+    IDX.bindSliders(myGrid);
+    var see = myGrid.querySelector("[data-see-all]");
+    if (see) see.addEventListener("click", function () {
+      mineState.expanded = true;
+      renderMine(agent);
+    });
   }
 
   function renderSite() {
@@ -56,16 +112,14 @@
       IDX.featured(),
       IDX.search(query)
     ]).then(function (packs) {
-      var office = (packs[0].listings || []).filter(function (listing) { return mine(listing, agent); });
-      var results = packs[1].listings || [];
-      var myWrap = $("agent-my-listings");
-      var myGrid = $("agent-my-grid");
-      if (office.length && myWrap && myGrid) {
-        myWrap.hidden = false;
-        myGrid.innerHTML = office.map(function (listing) { return IDX.cardHtml(listing); }).join("");
-      } else if (myWrap) {
-        myWrap.hidden = true;
-      }
+      mineState.listings = (packs[0].listings || []).filter(function (listing) {
+        return mine(listing, agent) && IDX.myListingStatus(listing);
+      });
+      mineState.expanded = false;
+      renderMine(agent);
+      var results = (packs[1].listings || []).filter(function (listing) {
+        return IDX.listingMatchesStatus(listing, query.status);
+      });
       var grid = $("agent-search-grid");
       if (grid) {
         grid.innerHTML = results.length
@@ -148,13 +202,6 @@
     return "Sold " + date.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
   }
 
-  function roleLabel(role) {
-    if (role === "seller") return "Represented Seller";
-    if (role === "buyer") return "Represented Buyer";
-    if (role === "both") return "Represented Seller & Buyer";
-    return "";
-  }
-
   function soldHref(listing, agent) {
     var mls = (listing && (listing.mlsId || listing.listingId)) || "";
     return IDX.root() + "homes/listing/?mls=" + encodeURIComponent(mls) + "&agent=" + encodeURIComponent(agent.slug);
@@ -170,11 +217,9 @@
     var photo = listing.photo || ((listing.photos || [])[0]) || "";
     var street = listing.address || "";
     var city = [listing.city, listing.state, listing.postalCode].filter(Boolean).join(", ");
-    var role = roleLabel(listing.agentRole);
-    var listingDre = listing.listingAgentDre ? " (DRE# " + listing.listingAgentDre + ")" : "";
     var when = soldWhen(listing.closeDate);
     return (
-      '<article class="idx-card idx-card-sold">' +
+      '<article class="idx-card idx-card-sold idx-card-compact">' +
         '<a class="idx-card-link" href="' + IDX.esc(soldHref(listing, agent)) + '">' +
           '<div class="idx-ph">' +
             (photo ? '<img src="' + IDX.esc(photo) + '" alt="" loading="lazy" decoding="async">' : "") +
@@ -189,12 +234,6 @@
               (listing.baths != null && listing.baths !== "" ? "<div><b>" + IDX.esc(listing.baths) + "</b> <span>ba</span></div>" : "") +
               (listing.sqft ? "<div><b>" + IDX.esc(Number(listing.sqft).toLocaleString("en-US")) + "</b> <span>sqft</span></div>" : "") +
             "</div>" +
-            (role ? '<div class="idx-role-pill">' + IDX.esc(role) + "</div>" : "") +
-            '<div class="idx-attr">' +
-              '<div class="idx-attr-line"><b>Listing Agent:</b> ' + IDX.esc(listing.listingAgent || "Listing agent") + IDX.esc(listingDre) + "</div>" +
-              '<div class="idx-attr-line"><b>Listing Office:</b> ' + IDX.esc(listing.listingOffice || "Listing office") + "</div>" +
-              '<div class="idx-attr-line">Advertised by ' + IDX.esc((IDX.cfg && IDX.cfg.advertisingBroker) || "ENESMA Realty") + "</div>" +
-            "</div>" +
           "</div>" +
         "</a>" +
       "</article>"
@@ -204,8 +243,8 @@
   function renderSold(agent) {
     var wrap = $("agent-sold");
     var grid = $("agent-sold-grid");
+    var all = $("agent-sold-all");
     var count = $("agent-sold-count");
-    var more = $("agent-sold-more");
     var note = $("agent-sold-note");
     var hero = $("agent-sold-hero");
     if (!wrap || !grid) return;
@@ -214,21 +253,39 @@
       return;
     }
     wrap.hidden = false;
-    grid.innerHTML = soldState.listings.map(function (listing) {
-      return soldCardHtml(listing, agent);
-    }).join("");
-    var total = soldState.total || soldState.listings.length;
-    var label = total + " Closed Sale" + (total === 1 ? "" : "s") + " · Highest to Lowest";
-    if (count) count.textContent = label;
-    if (more) {
-      more.hidden = !soldState.hasMore;
-      more.disabled = !!soldState.loading;
-      more.textContent = soldState.loading ? "Loading…" : "Load More Sold Properties";
+    var listings = sortSold(soldState.listings);
+    soldState.listings = listings;
+    if (soldState.expanded) {
+      grid.innerHTML = "";
+      grid.hidden = true;
+      if (all) {
+        all.hidden = false;
+        all.innerHTML = listings.map(function (listing) { return soldCardHtml(listing, agent); }).join("");
+      }
+    } else {
+      grid.hidden = false;
+      if (all) {
+        all.hidden = true;
+        all.innerHTML = "";
+      }
+      var shown = listings.slice(0, SLIDER_MAX);
+      var html = shown.map(function (listing) { return soldCardHtml(listing, agent); }).join("");
+      var total = soldState.total || listings.length;
+      if (total > SLIDER_MAX || listings.length > SLIDER_MAX || soldState.hasMore) {
+        html += IDX.seeAllTileHtml(Math.max(0, total - SLIDER_MAX));
+      }
+      grid.innerHTML = IDX.sliderHtml(html);
+      IDX.bindSliders(grid);
+      var see = grid.querySelector("[data-see-all]");
+      if (see) see.addEventListener("click", function () { expandSold(agent); });
     }
+    var totalCount = soldState.total || listings.length;
+    var label = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s") + " · Highest to Lowest";
+    if (count) count.textContent = label;
     if (note) note.innerHTML = IDX.disclaimerHtml({ lastUpdated: soldState.updatedAt, mode: "live" });
     if (hero) {
       hero.hidden = false;
-      hero.textContent = total + " Closed Sale" + (total === 1 ? "" : "s");
+      hero.textContent = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s");
     }
   }
 
@@ -237,7 +294,7 @@
     var base = String(cfg.idxApiBase || "").replace(/\/+$/, "");
     var dre = dreDigits(agent);
     if (!base || !dre) return Promise.resolve(null);
-    return fetch(base + "/agent-sold?dre=" + encodeURIComponent(dre) + "&limit=12&page=" + encodeURIComponent(page), {
+    return fetch(base + "/agent-sold?dre=" + encodeURIComponent(dre) + "&limit=24&page=" + encodeURIComponent(page), {
       credentials: "omit"
     }).then(function (res) {
       if (!res.ok) throw new Error(String(res.status));
@@ -245,21 +302,38 @@
     });
   }
 
+  function ingestSold(pack, page) {
+    var incoming = Array.isArray(pack.listings) ? pack.listings : [];
+    if (page === 1) soldState.listings = [];
+    var seen = {};
+    soldState.listings.forEach(function (item) {
+      var id = item && (item.mlsId || item.listingId);
+      if (id) seen[id] = true;
+    });
+    incoming.forEach(function (item) {
+      if (!item) return;
+      var id = item.mlsId || item.listingId;
+      if (id && seen[id]) return;
+      if (id) seen[id] = true;
+      soldState.listings.push(item);
+    });
+    soldState.listings = sortSold(soldState.listings);
+    soldState.page = pack.page || page;
+    soldState.total = pack.total != null ? Number(pack.total) : soldState.listings.length;
+    soldState.hasMore = !!pack.hasMore;
+    soldState.updatedAt = pack.updatedAt || pack.lastUpdated || soldState.updatedAt || "";
+  }
+
   function loadSold(agent, page) {
-    if (!agent) return;
+    if (!agent) return Promise.resolve();
     if (!dreDigits(agent)) {
       hideSold();
-      return;
+      return Promise.resolve();
     }
-    if (soldState.loading && page > 1) return;
+    if (soldState.loading && page > 1) return Promise.resolve();
     soldState.loading = true;
     var req = ++soldState.req;
-    var more = $("agent-sold-more");
-    if (more && page > 1) {
-      more.disabled = true;
-      more.textContent = "Loading…";
-    }
-    fetchSold(agent, page).then(function (pack) {
+    return fetchSold(agent, page).then(function (pack) {
       if (req !== soldState.req) return;
       soldState.loading = false;
       if (!pack || pack.ok === false) {
@@ -267,25 +341,7 @@
         else renderSold(agent);
         return;
       }
-      var incoming = Array.isArray(pack.listings) ? pack.listings : [];
-      if (page === 1) soldState.listings = [];
-      var seen = {};
-      soldState.listings.forEach(function (item) {
-        var id = item && (item.mlsId || item.listingId);
-        if (id) seen[id] = true;
-      });
-      incoming.forEach(function (item) {
-        if (!item) return;
-        var id = item.mlsId || item.listingId;
-        if (id && seen[id]) return;
-        if (id) seen[id] = true;
-        soldState.listings.push(item);
-      });
-      soldState.listings = sortSold(soldState.listings);
-      soldState.page = pack.page || page;
-      soldState.total = pack.total != null ? Number(pack.total) : soldState.listings.length;
-      soldState.hasMore = !!pack.hasMore;
-      soldState.updatedAt = pack.updatedAt || pack.lastUpdated || "";
+      ingestSold(pack, page);
       if (!soldState.listings.length) {
         hideSold();
         return;
@@ -299,22 +355,28 @@
     });
   }
 
-  function bindSold(agent) {
-    var more = $("agent-sold-more");
-    if (!more || more._bound) return;
-    more._bound = true;
-    more.addEventListener("click", function () {
-      if (!soldState.hasMore || soldState.loading) return;
-      loadSold(agent, (soldState.page || 1) + 1);
-    });
+  function expandSold(agent) {
+    soldState.expanded = true;
+    function next() {
+      if (!soldState.hasMore) {
+        renderSold(agent);
+        return Promise.resolve();
+      }
+      return loadSold(agent, (soldState.page || 1) + 1).then(next);
+    }
+    if (soldState.listings.length >= (soldState.total || 0) && !soldState.hasMore) {
+      renderSold(agent);
+      return;
+    }
+    soldState.loading = false;
+    next();
   }
 
   function startSold(agent) {
     var grid = $("agent-sold-grid");
     if (!grid) return;
-    bindSold(agent);
-    if (soldState.slug === agent.slug && (grid.children.length || soldState.loading)) {
-      if (grid.children.length) renderSold(agent);
+    if (soldState.slug === agent.slug && (grid.children.length || soldState.loading || soldState.listings.length)) {
+      if (soldState.listings.length) renderSold(agent);
       return;
     }
     soldState.slug = agent.slug;
@@ -322,6 +384,7 @@
     soldState.listings = [];
     soldState.total = 0;
     soldState.hasMore = false;
+    soldState.expanded = false;
     soldState.updatedAt = "";
     hideSold();
     loadSold(agent, 1);
@@ -335,9 +398,14 @@
       var form = $("agent-idx-form");
       if (form && !form._bound) {
         form._bound = true;
+        IDX.bindFilterPopover(form);
         form.addEventListener("submit", function (e) {
           e.preventDefault();
           renderSite();
+        });
+        ["agent-idx-status", "agent-idx-sort", "agent-idx-type", "agent-idx-beds", "agent-idx-baths", "agent-idx-min", "agent-idx-max"].forEach(function (id) {
+          var el = $(id);
+          if (el) el.addEventListener("change", renderSite);
         });
       }
       bindContact(agent);
