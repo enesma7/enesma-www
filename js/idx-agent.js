@@ -126,12 +126,12 @@
           ? results.slice(0, 6).map(function (listing) { return IDX.cardHtml(listing); }).join("")
           : '<p class="idx-empty">No listings match those filters.</p>';
       }
-      var note = $("agent-idx-note");
-      if (note) note.innerHTML = IDX.disclaimerHtml(packs[1]);
+      IDX.placeDisclaimer(packs[1]);
       if (viewAll) viewAll.setAttribute("href", IDX.searchHref(query));
     }).catch(function () {
       var grid = $("agent-search-grid");
       if (grid) grid.innerHTML = '<p class="idx-empty">Listings could not be loaded.</p>';
+      IDX.placeDisclaimer({});
     });
   }
 
@@ -245,7 +245,6 @@
     var grid = $("agent-sold-grid");
     var all = $("agent-sold-all");
     var count = $("agent-sold-count");
-    var note = $("agent-sold-note");
     var hero = $("agent-sold-hero");
     if (!wrap || !grid) return;
     if (!soldState.listings.length) {
@@ -282,7 +281,7 @@
     var totalCount = soldState.total || listings.length;
     var label = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s") + " · Highest to Lowest";
     if (count) count.textContent = label;
-    if (note) note.innerHTML = IDX.disclaimerHtml({ lastUpdated: soldState.updatedAt, mode: "live" });
+    IDX.placeDisclaimer({ lastUpdated: soldState.updatedAt, mode: "live" });
     if (hero) {
       hero.hidden = false;
       hero.textContent = totalCount + " Closed Sale" + (totalCount === 1 ? "" : "s");
