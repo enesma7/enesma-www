@@ -69,10 +69,18 @@
   function renderFeatured() {
     var grid = document.getElementById("idx-featured-grid");
     if (!grid) return;
-    IDX.featured().then(function (pack) {
-      var listings = (pack.listings || []).filter(function (listing) {
+    IDX.featured("agents").then(function (pack) {
+      var all = pack.listings || [];
+      var listings = all.filter(function (listing) {
         return IDX.featuredHomeStatus(listing);
       });
+      if (!listings.length) {
+        /* No Coming Soon / Active office listings right now: show Under Contract
+           office listings instead of an empty Featured Homes section. */
+        listings = all.filter(function (listing) {
+          return IDX.statusKey(listing) === "contract";
+        });
+      }
       if (!listings.length) {
         grid.innerHTML = '<p class="idx-empty">No featured listings are available to display right now.</p>';
       } else {
@@ -91,7 +99,10 @@
 
   function start() {
     bindSearch();
-    renderFeatured();
+    /* Wait for the agent roster so Featured Homes can include every ENESMA
+       agent's listings by DRE (agents.js loads before this script). */
+    if (document.getElementById("idx-featured-grid") && IDX.whenRoster) IDX.whenRoster(renderFeatured);
+    else renderFeatured();
     var viewAll = document.getElementById("idx-view-all");
     if (viewAll) viewAll.setAttribute("href", IDX.searchHref({}));
   }

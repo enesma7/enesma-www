@@ -131,7 +131,22 @@ function buildFilter(url, env, officeOnly) {
   const baths = url.searchParams.get("baths");
   const type = url.searchParams.get("type");
   const status = (url.searchParams.get("status") || "").trim();
-  if (officeOnly) parts.push(officeFilter(env));
+  if (officeOnly) {
+    const dres = featuredDres(url);
+    if (dres.length) {
+      const agentClauses = [];
+      dres.forEach((d) => {
+        const variants = dreVariants(d);
+        agentClauses.push(licenseMatch("ListAgentStateLicense", variants));
+        agentClauses.push(licenseMatch("CoListAgentStateLicense", variants));
+      });
+      // ENESMA office listings OR any listing/co-listing by an ENESMA agent,
+      // even when CRMLS still shows the listing under another brokerage office.
+      parts.push("(" + officeFilter(env) + " or " + agentClauses.join(" or ") + ")");
+    } else {
+      parts.push(officeFilter(env));
+    }
+  }
   if (q) {
     const e = odataEscape(q);
     parts.push("(contains(City,'" + e + "') or contains(StreetName,'" + e + "') or PostalCode eq '" + e + "' or ListingId eq '" + e + "' or ListingKey eq '" + e + "')");
@@ -150,8 +165,9 @@ function buildFilter(url, env, officeOnly) {
     else if (/under contract|pending/i.test(status)) parts.push("(StandardStatus eq 'Active Under Contract' or StandardStatus eq 'Pending')");
     else if (/sold|closed/i.test(status)) parts.push("StandardStatus eq 'Closed'");
     else if (/active/i.test(status)) parts.push("StandardStatus eq 'Active'");
-  } else if (!officeOnly) {
-    parts.push("(StandardStatus eq 'Active' or StandardStatus eq 'Coming Soon')");
+  } else {
+    // Featured (office) feed: never let Closed listings take featured slots.
+    parts.push(AVAILABLE_STATUSES);
   }
   return parts.join(" and ");
 }
@@ -179,8 +195,39 @@ function orderby(url, officeOnly) {
   return "OnMarketTimestamp desc,ModificationTimestamp desc";
 }
 
+function featuredDres(url) {
+  const raw = String(url.searchParams.get("dres") || "");
+  const out = [];
+  raw.split(",").map((v) => v.trim()).forEach((v) => {
+    if (!/^\d{6,10}$/.test(v)) return;
+    if (v.replace(/\D/g, "") === ("02452262")) return; // never query by the brokerage DRE
+    if (!out.includes(v)) out.push(v);
+  });
+  return out.slice(0, 25);
+}
+
+const AVAILABLE_STATUSES = "(StandardStatus eq 'Active' or StandardStatus eq 'Coming Soon' or StandardStatus eq 'Active Under Contract' or StandardStatus eq 'Pending')";
+
+function statusRank(listing) {
+  const raw = String((listing && (listing.standardStatus || listing.mlsStatus)) || "").toLowerCase();
+  if (raw.includes("coming")) return 0;
+  if (raw.includes("under contract")) return 2;
+  if (raw.includes("pending")) return 3;
+  if (raw.includes("closed") || raw.includes("sold")) return 4;
+  return 1; // Active
+}
+function listingStamp(listing) {
+  return Date.parse(listing.onMarketTimestamp || listing.listingContractDate || listing.modificationTimestamp || "") || 0;
+}
+function sortAvailable(listings) {
+  return listings.slice().sort((a, b) => (statusRank(a) - statusRank(b)) || (listingStamp(b) - listingStamp(a)));
+}
+function isAvailable(listing) {
+  return statusRank(listing) <= 3;
+}
+
 async function search(url, env, officeOnly) {
-  const top = officeOnly ? 8 : 40;
+  const top = officeOnly ? 40 : 40;
   const skip = Math.max(0, Number(url.searchParams.get("skip") || 0) || 0);
   const filter = buildFilter(url, env, officeOnly);
   const path = "/Property?$top=" + top +
@@ -189,13 +236,19 @@ async function search(url, env, officeOnly) {
     "&$orderby=" + encodeURIComponent(orderby(url, officeOnly)) +
     "&$filter=" + encodeURIComponent(filter);
   const data = await propcast(env, path);
-  const listings = (data.value || []).map(sanitize).filter(Boolean);
+  let listings = (data.value || []).map(sanitize).filter(Boolean);
   const stamps = listings.map((l) => l.modificationTimestamp || l.onMarketTimestamp).filter(Boolean).sort();
+  let count = data["@odata.count"] != null ? data["@odata.count"] : listings.length;
+  if (officeOnly) {
+    if (!(url.searchParams.get("status") || "").trim()) listings = listings.filter(isAvailable);
+    listings = sortAvailable(listings).slice(0, 24);
+    count = listings.length;
+  }
   return {
     mode: "live",
     lastUpdated: stamps[stamps.length - 1] || new Date().toISOString(),
-    count: data["@odata.count"] != null ? data["@odata.count"] : listings.length,
-    listings: officeOnly ? listings.slice(0, 12) : listings
+    count,
+    listings
   };
 }
 
@@ -213,119 +266,263 @@ async function listing(url, env) {
   };
 }
 
-function dreKey(value) {
-  return String(value || "").replace(/\D/g, "");
+
+/* ===================== IDX lead intake -> Transaction Center CRM ===================== */
+const DEFAULT_TC_URL = "https://script.google.com/macros/s/AKfycbzYtmzYv74D0yi0sVy-_JaLDYlNLSU795sqhREsqbGYYU1BEDR5KDAB7Du9Mm0Gp4ba/exec";
+
+function leadJson(data, origin, status) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders(origin) }
+  });
+}
+function originAllowed(origin) {
+  if (!origin) return false;
+  try {
+    const u = new URL(origin);
+    return origin === "https://www.enesmarealty.com" || origin === "https://enesmarealty.com" ||
+      /\.github\.io$/.test(u.hostname) || u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  } catch (e) { return false; }
+}
+function b64url(buf) {
+  let s = "";
+  new Uint8Array(buf).forEach((b) => { s += String.fromCharCode(b); });
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function hmacB64u(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)));
+}
+async function tcPost(env, body) {
+  const url = env.TC_API_URL || DEFAULT_TC_URL;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(body),
+    redirect: "follow"
+  });
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (e) { throw new Error("tc-bad-response-" + res.status); }
+}
+async function tcSigned(env, action, payloadObj) {
+  if (!env.IDX_LEAD_SECRET) throw new Error("missing-lead-secret");
+  const ts = String(Date.now());
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  const payload = payloadObj === undefined ? "" : JSON.stringify(payloadObj);
+  const sig = await hmacB64u(env.IDX_LEAD_SECRET, action + "|" + ts + "|" + nonce + "|" + payload);
+  return tcPost(env, { action, ts, nonce, payload, sig });
+}
+const clip = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, " ").trim().slice(0, n);
+function digits10(p) {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  return d.length === 10 ? d : "";
 }
 
+async function lead(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!originAllowed(origin)) return leadJson({ ok: false, error: "origin" }, origin, 403);
+  let b;
+  try { b = await request.json(); } catch (e) { return leadJson({ ok: false, error: "bad-json" }, origin, 400); }
+  if (!b || typeof b !== "object") return leadJson({ ok: false, error: "bad-json" }, origin, 400);
+  if (clip(b.website, 50) || clip(b.company_url, 50)) return leadJson({ ok: true, received: true }, origin); // honeypot
+
+  const agentSlug = clip(b.agentSlug || b.agent, 80).toLowerCase();
+  const agentId = clip(b.agentId, 40);
+  if (!agentSlug && !agentId && b.office !== true) return leadJson({ ok: false, error: "agent-required" }, origin, 400);
+
+  const name = clip(b.name || b.leadName, 100);
+  const firstName = clip(b.firstName, 50), lastName = clip(b.lastName, 50);
+  if (!name && !firstName && !lastName) return leadJson({ ok: false, error: "name-required" }, origin, 400);
+  const phoneIn = b.phone || b.leadPhone;
+  const phone = digits10(phoneIn);
+  if (phoneIn && !phone) return leadJson({ ok: false, error: "phone-invalid" }, origin, 400);
+  const email = clip(b.email || b.leadEmail, 120).toLowerCase();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return leadJson({ ok: false, error: "email-invalid" }, origin, 400);
+  if (!phone && !email) return leadJson({ ok: false, error: "contact-required" }, origin, 400);
+  // Accept explicit consent, or an omitted consent (the live agent-site form requires the
+  // consent checkbox before it submits). Reject only an explicit consent: false.
+  if (b.consent === false || b.consent === "false") {
+    return leadJson({ ok: false, error: "consent-required" }, origin, 400);
+  }
+
+  const L = b.listing && typeof b.listing === "object" ? b.listing
+    : (b.property && typeof b.property === "object" ? b.property : {});
+  const kindMap = { tour_request: "tour", property_question: "question", agent_contact: "contact" };
+  const kindIn = clip(b.kind || b.inquiryType || "question", 30).toLowerCase();
+  const kind = kindMap[kindIn] || kindIn;
+  let message = clip(b.message, 2000);
+  const preferredTime = clip(b.preferredTime, 120);
+  if (preferredTime) message = clip((message ? message + "\n" : "") + "Preferred time: " + preferredTime, 2200);
+  const payload = {
+    agentSlug, agentId,
+    fallbackToOwner: b.office === true || agentSlug === "office",
+    leadRef: clip(b.leadRef, 60) || crypto.randomUUID(),
+    name, firstName, lastName, phone, email,
+    kind: clip(kind, 20),
+    intent: clip(b.intent || "buying", 30),
+    message,
+    preferredContact: clip(b.preferredContact, 40),
+    pageUrl: clip(b.pageUrl || b.sourceUrl, 300),
+    consent: true,
+    listing: {
+      mls: clip(L.mls || L.mlsId || b.mls, 30),
+      address: clip([L.address, L.city && !String(L.address || "").includes(L.city) ? L.city : "", L.postalCode && !String(L.address || "").includes(L.postalCode) ? L.postalCode : ""].filter(Boolean).join(", "), 200),
+      price: clip(L.price != null && L.price !== "" ? L.price : L.listPrice, 30),
+      status: clip(L.status, 40),
+      listAgent: clip(L.listAgent || L.listingAgent, 80),
+      listAgentDre: clip(L.listAgentDre || L.listingAgentDre, 20),
+      listOffice: clip(L.listOffice || L.listingOffice, 100)
+    }
+  };
+  let r;
+  try { r = await tcSigned(env, "idxLead", payload); }
+  catch (e) { return leadJson({ ok: false, error: "crm-unavailable" }, origin, 502); }
+  if (r && r.ok && r.data && r.data.received) {
+    return leadJson({ ok: true, received: true, created: !!r.data.created, matched: !!r.data.matched, agent: r.data.agentName || "" }, origin);
+  }
+  const code = (r && r.code) || "ERROR";
+  if (code === "AGENT_NOT_FOUND") return leadJson({ ok: false, error: "agent-not-found" }, origin, 404);
+  if (r && /unknown action/i.test(String(r.error || ""))) return leadJson({ ok: false, error: "crm-not-ready" }, origin, 503);
+  if (code === "FIELDS" || code === "BAD_REQUEST") return leadJson({ ok: false, error: "invalid", detail: r.error }, origin, 400);
+  if (code === "SETUP" || code === "FORBIDDEN") return leadJson({ ok: false, error: "crm-not-ready" }, origin, 503);
+  return leadJson({ ok: false, error: "crm-unavailable" }, origin, 502);
+}
+
+/* ===================== Agent sold history (Closed listings by agent DRE) ===================== */
+const BROKERAGE_DRE = "02452262";
+function dreNorm(v) { return String(v == null ? "" : v).replace(/\D/g, "").replace(/^0+/, ""); }
+function noBrokerageDre(v) {
+  const s = String(v == null ? "" : v);
+  return s.replace(/\D/g, "") === BROKERAGE_DRE ? "" : s;
+}
+function soldListing(raw, dre) {
+  const base = sanitize(raw);
+  if (!base) return null;
+  const photos = (Array.isArray(base.photos) ? base.photos : []).slice(0, 1);
+  const d = dreNorm(dre);
+  const listSide = [raw.ListAgentStateLicense, raw.CoListAgentStateLicense].some((v) => d && dreNorm(v) === d);
+  const buySide = [raw.BuyerAgentStateLicense, raw.CoBuyerAgentStateLicense].some((v) => d && dreNorm(v) === d);
+  const agentRole = listSide && buySide ? "both" : listSide ? "seller" : buySide ? "buyer" : "";
+  return {
+    mlsId: base.listingId,
+    listingKey: base.listingKey,
+    status: "Closed",
+    closePrice: raw.ClosePrice,
+    closeDate: raw.CloseDate || "",
+    listPrice: raw.ListPrice,
+    address: base.streetAddress,
+    city: base.city,
+    state: base.stateOrProvince,
+    postalCode: base.postalCode,
+    beds: raw.BedroomsTotal,
+    baths: raw.BathroomsTotalDecimal != null ? raw.BathroomsTotalDecimal : raw.BathroomsTotalInteger,
+    sqft: raw.LivingArea,
+    propertySubType: base.propertySubType,
+    listingAgent: raw.ListAgentFullName || "",
+    listingAgentDre: noBrokerageDre(raw.ListAgentStateLicense || ""),
+    listingOffice: raw.ListOfficeName || "",
+    agentRole,
+    photos,
+    photo: photos[0] || null
+  };
+}
+async function agentSold(url, env, origin) {
+  const dre = String(url.searchParams.get("dre") || "").trim();
+  const headers = (status) => {
+    const h = { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) };
+    h["Cache-Control"] = status === 200 ? "public, max-age=600" : "no-store";
+    return h;
+  };
+  if (!/^\d{6,10}$/.test(dre)) {
+    return new Response(JSON.stringify({ ok: false, error: "invalid-dre" }), { status: 400, headers: headers(400) });
+  }
+  let limit = parseInt(url.searchParams.get("limit") || "12", 10);
+  if (!Number.isFinite(limit)) limit = 12;
+  limit = Math.min(50, Math.max(1, limit));
+  let page = parseInt(url.searchParams.get("page") || "1", 10);
+  if (!Number.isFinite(page) || page < 1) page = 1;
+  page = Math.min(page, 1000);
+  const e = odataEscape(dre);
+  const filter = "StandardStatus eq 'Closed' and InternetEntireListingDisplayYN eq true and ClosePrice gt 0 and (" +
+    "ListAgentStateLicense eq '" + e + "' or BuyerAgentStateLicense eq '" + e + "' or " +
+    "CoListAgentStateLicense eq '" + e + "' or CoBuyerAgentStateLicense eq '" + e + "')";
+  const path = "/Property?$top=" + limit +
+    "&$skip=" + ((page - 1) * limit) +
+    "&$count=true" +
+    "&$orderby=" + encodeURIComponent("ClosePrice desc") +
+    "&$filter=" + encodeURIComponent(filter);
+  let data;
+  try { data = await propcast(env, path); }
+  catch (err) {
+    return new Response(JSON.stringify({ ok: false, error: "unavailable" }), { status: 502, headers: headers(502) });
+  }
+  const listings = (data.value || [])
+    .filter((raw) => String(raw.StandardStatus || "").toLowerCase() === "closed")
+    .map((raw) => soldListing(raw, dre))
+    .filter(Boolean)
+    .sort((a, b) => (Number(b.closePrice) || 0) - (Number(a.closePrice) || 0));
+  const total = data["@odata.count"] != null ? Number(data["@odata.count"]) : listings.length;
+  return new Response(JSON.stringify({
+    ok: true, dre, total, page, limit,
+    hasMore: page * limit < total,
+    updatedAt: new Date().toISOString(),
+    listings
+  }), { status: 200, headers: headers(200) });
+}
+
+
+/* ===================== Agent active listings (by listing / co-listing agent DRE) ===================== */
 function dreVariants(dre) {
-  const digits = dreKey(dre);
+  const digits = String(dre || "").replace(/\D/g, "");
   const out = [];
   if (!digits) return out;
   out.push(digits);
   const stripped = digits.replace(/^0+/, "") || digits;
-  if (stripped !== digits) out.push(stripped);
-  if (digits.length < 8) {
-    const padded = digits.padStart(8, "0");
-    if (out.indexOf(padded) === -1) out.push(padded);
-  }
+  if (!out.includes(stripped)) out.push(stripped);
+  const padded = stripped.padStart(8, "0");
+  if (!out.includes(padded)) out.push(padded);
   return out;
 }
-
 function licenseMatch(field, variants) {
-  return "(" + variants.map((value) => field + " eq '" + odataEscape(value) + "'").join(" or ") + ")";
+  return "(" + variants.map((v) => field + " eq '" + odataEscape(v) + "'").join(" or ") + ")";
 }
-
-function dreHit(value, dre) {
-  const got = dreKey(value);
-  const want = dreKey(dre);
-  if (!got || !want) return false;
-  return got === want || got.replace(/^0+/, "") === want.replace(/^0+/, "");
-}
-
-function soldRole(raw, dre) {
-  const seller = dreHit(raw.ListAgentStateLicense, dre);
-  const buyer = dreHit(raw.BuyerAgentStateLicense, dre);
-  if (seller && buyer) return "both";
-  if (seller) return "seller";
-  if (buyer) return "buyer";
-  return "";
-}
-
-function sanitizeSold(raw, dre) {
-  if (!raw || yn(raw.InternetEntireListingDisplayYN, true) === false) return null;
-  BLOCKED.forEach((key) => { delete raw[key]; });
-  const photos = photosFrom(raw).slice(0, 1);
-  const addressOk = yn(raw.InternetAddressDisplayYN, true);
-  const street = addressOk ? streetAddress(raw) : "";
-  const mlsId = raw.ListingId || raw.ListingKey || "";
-  if (!mlsId) return null;
-  return {
-    mlsId: mlsId,
-    status: "Closed",
-    closePrice: raw.ClosePrice != null ? raw.ClosePrice : raw.ListPrice,
-    closeDate: raw.CloseDate || raw.closeDate || "",
-    listPrice: raw.ListPrice,
-    address: street,
-    city: raw.City || "",
-    state: raw.StateOrProvince || "CA",
-    postalCode: raw.PostalCode || "",
-    beds: raw.BedroomsTotal,
-    baths: raw.BathroomsTotalDecimal != null ? raw.BathroomsTotalDecimal : raw.BathroomsTotalInteger,
-    sqft: raw.LivingArea,
-    photo: photos[0] || "",
-    photos: photos,
-    listingAgent: raw.ListAgentFullName || "",
-    listingAgentDre: raw.ListAgentStateLicense || "",
-    listingOffice: raw.ListOfficeName || "",
-    agentRole: soldRole(raw, dre)
-  };
-}
-
-async function soldPage(env, filter, skip, top, orderby) {
-  const path = "/Property?$top=" + top +
-    "&$skip=" + skip +
-    "&$count=true" +
-    "&$orderby=" + encodeURIComponent(orderby) +
-    "&$filter=" + encodeURIComponent(filter);
-  return propcast(env, path);
-}
-
-async function agentSold(url, env) {
-  const dre = dreKey(url.searchParams.get("dre"));
-  const limit = Math.min(24, Math.max(1, Number(url.searchParams.get("limit") || 12) || 12));
-  const page = Math.max(1, Number(url.searchParams.get("page") || 1) || 1);
-  if (!dre) {
-    return { ok: true, dre: "", total: 0, page: page, limit: limit, hasMore: false, updatedAt: new Date().toISOString(), listings: [] };
-  }
+async function agentListings(url, env, origin) {
+  const dre = String(url.searchParams.get("dre") || "").trim();
+  if (!/^\d{6,10}$/.test(dre)) return json({ ok: false, error: "invalid-dre" }, origin, 400);
   const variants = dreVariants(dre);
-  const closed = "InternetEntireListingDisplayYN eq true and StandardStatus eq 'Closed'";
-  const sellerFilter = closed + " and " + licenseMatch("ListAgentStateLicense", variants);
-  const bothFilter = closed + " and (" + licenseMatch("ListAgentStateLicense", variants) + " or " + licenseMatch("BuyerAgentStateLicense", variants) + ")";
-  const skip = (page - 1) * limit;
+  const agentMatch = "(" + ["ListAgentStateLicense", "CoListAgentStateLicense"]
+    .map((f) => licenseMatch(f, variants)).join(" or ") + ")";
+  // No PropertyType restriction: Residential, Manufactured In Park, Land, Lease, etc. all show.
+  const filter = "InternetEntireListingDisplayYN eq true and " + AVAILABLE_STATUSES + " and " + agentMatch;
+  const path = "/Property?$top=50&$count=true" +
+    "&$orderby=" + encodeURIComponent("OnMarketTimestamp desc,ModificationTimestamp desc") +
+    "&$filter=" + encodeURIComponent(filter);
   let data;
-  try {
-    data = await soldPage(env, bothFilter, skip, limit, "ClosePrice desc");
-  } catch (err) {
-    try {
-      data = await soldPage(env, sellerFilter, skip, limit, "ClosePrice desc");
-    } catch (err2) {
-      data = await soldPage(env, sellerFilter, skip, limit, "ModificationTimestamp desc");
-    }
-  }
-  const listings = (data.value || []).map((raw) => sanitizeSold(raw, dre)).filter(Boolean);
-  listings.sort((a, b) => Number(b.closePrice || 0) - Number(a.closePrice || 0));
-  const total = data["@odata.count"] != null ? data["@odata.count"] : listings.length;
-  const stamps = (data.value || []).map((row) => row.ModificationTimestamp || row.CloseDate).filter(Boolean).sort();
-  return {
+  try { data = await propcast(env, path); }
+  catch (err) { return json({ ok: false, error: "unavailable" }, origin, 502); }
+  const want = dreNorm(dre);
+  const listings = sortAvailable((data.value || [])
+    .filter((raw) => [raw.ListAgentStateLicense, raw.CoListAgentStateLicense].some((v) => want && dreNorm(v) === want))
+    .map((raw) => {
+      const item = sanitize(raw);
+      if (!item) return null;
+      item.coListAgentFullName = raw.CoListAgentFullName || "";
+      item.coListAgentStateLicense = noBrokerageDre(raw.CoListAgentStateLicense || "");
+      item.listAgentStateLicense = noBrokerageDre(item.listAgentStateLicense);
+      return item;
+    })
+    .filter(Boolean)
+    .filter(isAvailable));
+  const stamps = listings.map((l) => l.modificationTimestamp || l.onMarketTimestamp).filter(Boolean).sort();
+  return json({
+    mode: "live",
     ok: true,
-    dre: dre,
-    total: total,
-    page: page,
-    limit: limit,
-    hasMore: skip + ((data.value || []).length) < total,
-    updatedAt: stamps[stamps.length - 1] || new Date().toISOString(),
-    listings: listings
-  };
+    dre,
+    lastUpdated: stamps[stamps.length - 1] || new Date().toISOString(),
+    count: listings.length,
+    listings
+  }, origin);
 }
 
 export default {
@@ -335,17 +532,17 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
     const url = new URL(request.url);
-    if (request.method === "POST" && url.pathname === "/lead") {
-      try {
-        const body = await request.json();
-        if (body && String(body.website || "").trim()) return json({ ok: true }, origin);
-        if (!body || !body.leadName || !body.leadEmail || !body.agentSlug) {
-          return json({ error: "invalid" }, origin, 400);
-        }
-        return json({ ok: true, routedTo: body.agentSlug }, origin);
-      } catch (err) {
-        return json({ error: "invalid" }, origin, 400);
-      }
+    if (url.pathname === "/agent-listings") {
+      if (request.method !== "GET") return json({ error: "method" }, origin, 405);
+      return agentListings(url, env, origin);
+    }
+    if (url.pathname === "/agent-sold") {
+      if (request.method !== "GET") return json({ error: "method" }, origin, 405);
+      return agentSold(url, env, origin);
+    }
+    if (url.pathname === "/lead") {
+      if (request.method !== "POST") return leadJson({ error: "method" }, origin, 405);
+      return lead(request, env);
     }
     if (request.method !== "GET") return json({ error: "method" }, origin, 405);
     try {
@@ -355,7 +552,6 @@ export default {
       if (url.pathname === "/featured") return json(await search(url, env, true), origin);
       if (url.pathname === "/search") return json(await search(url, env, false), origin);
       if (url.pathname === "/listing") return json(await listing(url, env), origin);
-      if (url.pathname === "/agent-sold") return json(await agentSold(url, env), origin);
       return json({ error: "not-found" }, origin, 404);
     } catch (err) {
       return json({ error: "unavailable", detail: String(err && err.message || err) }, origin, 502);
