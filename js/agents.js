@@ -192,6 +192,7 @@
                   '<div class="agent-site-ctas">' +
                     '<a class="cta" href="#agent-idx-search">Search Homes with ' + esc(first) + "</a>" +
                     '<a class="cta agent-contact-cta" href="#agent-contact">Contact ' + esc(first) + "</a>" +
+                    '<a class="agent-sold-hero" id="agent-sold-hero" href="#agent-sold" hidden>Sold Properties</a>' +
                   "</div>" +
                 "</div>" +
                 '<div class="bio">' + (a.bioHtml || "") + "</div>" +
@@ -219,6 +220,15 @@
             '<h3 class="agent-site-subhead">Featured &amp; California Homes</h3>' +
             '<div class="idx-grid" id="agent-search-grid"></div>' +
             '<div id="agent-idx-note"></div>' +
+          "</div>" +
+        "</section>" +
+        '<section class="idx-listings agent-site-sold" id="agent-sold" hidden>' +
+          '<div class="idx-wrap">' +
+            '<div class="idx-lh"><div><h2>Sold Properties</h2><div class="idx-mini-bar gold-g" aria-hidden="true"></div>' +
+            '<p class="agent-sold-count" id="agent-sold-count"></p></div></div>' +
+            '<div class="idx-grid" id="agent-sold-grid"></div>' +
+            '<div class="agent-sold-more-wrap"><button class="idx-go" type="button" id="agent-sold-more" hidden>Load More Sold Properties</button></div>' +
+            '<div id="agent-sold-note"></div>' +
           "</div>" +
         "</section>" +
         '<section class="agent-site-contact" id="agent-contact">' +

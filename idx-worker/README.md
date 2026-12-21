@@ -58,6 +58,7 @@ In the PropCast dashboard for the `crmls` application:
 - `GET /featured` — ENESMA office listings, newest first, including Under Contract / Pending / Closed when needed
 - `GET /search?q=&minPrice=&maxPrice=&beds=&baths=&type=&status=&sort=`
 - `GET /listing?mls=`
+- `GET /agent-sold?dre=&limit=12&page=1` — closed sales for one agent DRE, highest close price first. Includes listing-side and buyer-side representation when CRMLS exposes BuyerAgentStateLicense. Closed cards return the primary photo only.
 
 CORS allows `https://www.enesmarealty.com`, `https://enesmarealty.com`, GitHub Pages, and `http://localhost:*` / `http://127.0.0.1:*`. Confidential remarks, showing instructions, compensation fields, and the office DRE are stripped before JSON is returned. Seller opt-out flags are honored. Street address is built from `StreetNumberNumeric` (fallback `StreetNumber`) plus street parts.
 

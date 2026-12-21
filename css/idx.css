@@ -295,6 +295,7 @@
 .idx-pill-soon { color: #FBFBFB; background-image: linear-gradient(90deg, #EF0207, #9A0007); }
 .idx-pill-contract { color: #000007; background-image: linear-gradient(135deg, #EAD59E, #D5BE87); }
 .idx-pill-sold { color: #FBFBFB; background: #000007; border: 1px solid rgba(251,251,251,.35); }
+.idx-pill-sold-gold { color: #000007; background-image: linear-gradient(135deg, #EAD59E, #D5BE87); }
 .idx-cb { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
 .idx-price { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
 .idx-addr { margin-top: 4px; font-size: 14.5px; color: rgba(251,251,251,.82); line-height: 1.4; }
@@ -516,6 +517,54 @@ body[data-page="home"] .tile .dash { width: 44px; }
 .agent-site-idx { padding-top: 28px; }
 .agent-site-subhead { margin: 28px 0 0; font-size: 22px; font-weight: 600; }
 .agent-idx-form { margin-top: 18px; }
+.agent-site-sold { padding-top: 12px; padding-bottom: 48px; }
+.agent-site-sold[hidden] { display: none; }
+.agent-sold-count {
+  display: inline-flex;
+  align-items: center;
+  margin: 14px 0 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: #000007;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  background-image: linear-gradient(135deg, #EAD59E, #D5BE87);
+}
+.agent-sold-hero {
+  justify-self: center;
+  color: #EAD59E;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(234,213,158,.45);
+}
+.agent-sold-hero[hidden] { display: none; }
+.agent-sold-more-wrap { display: flex; justify-content: center; margin-top: 28px; }
+.agent-sold-more-wrap .idx-go { min-width: min(360px, 100%); }
+.agent-sold-more-wrap .idx-go[hidden] { display: none; }
+.idx-sold-when {
+  margin-top: 4px;
+  color: #EAD59E;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+.idx-role-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(234,213,158,.4);
+  color: #EAD59E;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.idx-card-sold .idx-price { font-size: 26px; }
 .agent-site-contact { padding: 36px 0 64px; }
 .agent-site-contact h2 { margin: 0 0 8px; }
 .agent-contact-form { max-width: 36rem; }
