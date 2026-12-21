@@ -213,6 +213,121 @@ async function listing(url, env) {
   };
 }
 
+function dreKey(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+
+function dreVariants(dre) {
+  const digits = dreKey(dre);
+  const out = [];
+  if (!digits) return out;
+  out.push(digits);
+  const stripped = digits.replace(/^0+/, "") || digits;
+  if (stripped !== digits) out.push(stripped);
+  if (digits.length < 8) {
+    const padded = digits.padStart(8, "0");
+    if (out.indexOf(padded) === -1) out.push(padded);
+  }
+  return out;
+}
+
+function licenseMatch(field, variants) {
+  return "(" + variants.map((value) => field + " eq '" + odataEscape(value) + "'").join(" or ") + ")";
+}
+
+function dreHit(value, dre) {
+  const got = dreKey(value);
+  const want = dreKey(dre);
+  if (!got || !want) return false;
+  return got === want || got.replace(/^0+/, "") === want.replace(/^0+/, "");
+}
+
+function soldRole(raw, dre) {
+  const seller = dreHit(raw.ListAgentStateLicense, dre);
+  const buyer = dreHit(raw.BuyerAgentStateLicense, dre);
+  if (seller && buyer) return "both";
+  if (seller) return "seller";
+  if (buyer) return "buyer";
+  return "";
+}
+
+function sanitizeSold(raw, dre) {
+  if (!raw || yn(raw.InternetEntireListingDisplayYN, true) === false) return null;
+  BLOCKED.forEach((key) => { delete raw[key]; });
+  const photos = photosFrom(raw).slice(0, 1);
+  const addressOk = yn(raw.InternetAddressDisplayYN, true);
+  const street = addressOk ? streetAddress(raw) : "";
+  const mlsId = raw.ListingId || raw.ListingKey || "";
+  if (!mlsId) return null;
+  return {
+    mlsId: mlsId,
+    status: "Closed",
+    closePrice: raw.ClosePrice != null ? raw.ClosePrice : raw.ListPrice,
+    closeDate: raw.CloseDate || raw.closeDate || "",
+    listPrice: raw.ListPrice,
+    address: street,
+    city: raw.City || "",
+    state: raw.StateOrProvince || "CA",
+    postalCode: raw.PostalCode || "",
+    beds: raw.BedroomsTotal,
+    baths: raw.BathroomsTotalDecimal != null ? raw.BathroomsTotalDecimal : raw.BathroomsTotalInteger,
+    sqft: raw.LivingArea,
+    photo: photos[0] || "",
+    photos: photos,
+    listingAgent: raw.ListAgentFullName || "",
+    listingAgentDre: raw.ListAgentStateLicense || "",
+    listingOffice: raw.ListOfficeName || "",
+    agentRole: soldRole(raw, dre)
+  };
+}
+
+async function soldPage(env, filter, skip, top, orderby) {
+  const path = "/Property?$top=" + top +
+    "&$skip=" + skip +
+    "&$count=true" +
+    "&$orderby=" + encodeURIComponent(orderby) +
+    "&$filter=" + encodeURIComponent(filter);
+  return propcast(env, path);
+}
+
+async function agentSold(url, env) {
+  const dre = dreKey(url.searchParams.get("dre"));
+  const limit = Math.min(24, Math.max(1, Number(url.searchParams.get("limit") || 12) || 12));
+  const page = Math.max(1, Number(url.searchParams.get("page") || 1) || 1);
+  if (!dre) {
+    return { ok: true, dre: "", total: 0, page: page, limit: limit, hasMore: false, updatedAt: new Date().toISOString(), listings: [] };
+  }
+  const variants = dreVariants(dre);
+  const closed = "InternetEntireListingDisplayYN eq true and StandardStatus eq 'Closed'";
+  const sellerFilter = closed + " and " + licenseMatch("ListAgentStateLicense", variants);
+  const bothFilter = closed + " and (" + licenseMatch("ListAgentStateLicense", variants) + " or " + licenseMatch("BuyerAgentStateLicense", variants) + ")";
+  const skip = (page - 1) * limit;
+  let data;
+  try {
+    data = await soldPage(env, bothFilter, skip, limit, "ClosePrice desc");
+  } catch (err) {
+    try {
+      data = await soldPage(env, sellerFilter, skip, limit, "ClosePrice desc");
+    } catch (err2) {
+      data = await soldPage(env, sellerFilter, skip, limit, "ModificationTimestamp desc");
+    }
+  }
+  const listings = (data.value || []).map((raw) => sanitizeSold(raw, dre)).filter(Boolean);
+  listings.sort((a, b) => Number(b.closePrice || 0) - Number(a.closePrice || 0));
+  const total = data["@odata.count"] != null ? data["@odata.count"] : listings.length;
+  const stamps = (data.value || []).map((row) => row.ModificationTimestamp || row.CloseDate).filter(Boolean).sort();
+  return {
+    ok: true,
+    dre: dre,
+    total: total,
+    page: page,
+    limit: limit,
+    hasMore: skip + ((data.value || []).length) < total,
+    updatedAt: stamps[stamps.length - 1] || new Date().toISOString(),
+    listings: listings
+  };
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -240,6 +355,7 @@ export default {
       if (url.pathname === "/featured") return json(await search(url, env, true), origin);
       if (url.pathname === "/search") return json(await search(url, env, false), origin);
       if (url.pathname === "/listing") return json(await listing(url, env), origin);
+      if (url.pathname === "/agent-sold") return json(await agentSold(url, env), origin);
       return json({ error: "not-found" }, origin, 404);
     } catch (err) {
       return json({ error: "unavailable", detail: String(err && err.message || err) }, origin, 502);
