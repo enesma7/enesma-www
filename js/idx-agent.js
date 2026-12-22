@@ -161,21 +161,24 @@
       var results = (packs[1].listings || []).filter(function (listing) {
         return IDX.listingMatchesStatus(listing, query.status);
       });
-      /* Default Featured Homes on an agent page: this agent's own Active /
-         Coming Soon listings lead the slider, then the market results. */
+      /* Default Featured Homes on an agent page: never repeat this agent's own
+         listings (they are already in My Listings). Active searches/filters stay
+         complete, including the agent's own listings when they match. */
       var filtered = ["q", "minPrice", "maxPrice", "beds", "baths", "type", "status"].some(function (key) {
-        return !!query[key];
+        return !!String(query[key] || "").trim();
       });
       if (!filtered) {
-        var own = mineState.listings.filter(function (listing) {
-          var key = IDX.statusKey(listing);
-          return key === "soon" || key === "active";
+        var mineIds = {};
+        (mineState.listings || []).forEach(function (listing) {
+          [listing.listingId, listing.listingKey].forEach(function (id) {
+            if (id) mineIds[String(id)] = true;
+          });
         });
-        var ownIds = {};
-        own.forEach(function (listing) { ownIds[String(listing.listingId || listing.listingKey || "")] = true; });
-        results = own.concat(results.filter(function (listing) {
-          return !ownIds[String(listing.listingId || listing.listingKey || "")];
-        }));
+        results = results.filter(function (listing) {
+          if (mine(listing, agent)) return false;
+          var ids = [listing.listingId, listing.listingKey].filter(Boolean).map(String);
+          return !ids.some(function (id) { return mineIds[id]; });
+        });
       }
       renderFeaturedHomes(agent, results, query);
       IDX.placeDisclaimer(packs[1]);
