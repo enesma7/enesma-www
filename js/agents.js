@@ -706,13 +706,17 @@
     var slug = String(raw.slug || "").trim().toLowerCase();
     var name = String(raw.name || "").trim();
     if (!slug || !name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
-    var languages = [];
-    if (Array.isArray(raw.languages)) {
-      raw.languages.forEach(function (lang) {
-        var value = String(lang || "").trim();
-        if (value) languages.push(value);
-      });
-    }
+    // English is included for every agent by default (Enrique, Dec 22, 2026).
+    var languages = ["English"];
+    var seenLang = { english: true };
+    var rawLangs = Array.isArray(raw.languages) ? raw.languages : String(raw.languages || "").split(/[,;/|]+/);
+    rawLangs.forEach(function (lang) {
+      var value = String(lang || "").replace(/\s+/g, " ").trim();
+      var key = value.toLowerCase();
+      if (!value || seenLang[key]) return;
+      seenLang[key] = true;
+      languages.push(value);
+    });
     var source = Array.isArray(raw.links) ? raw.links : (Array.isArray(raw.social) ? raw.social : []);
     var social = [];
     source.forEach(function (item) {
