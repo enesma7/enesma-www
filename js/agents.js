@@ -319,7 +319,6 @@
         '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
         phone +
         email +
-        '<span class="agent-visit">Visit Website &amp; Search Homes</span>' +
       "</a>"
     );
   }
