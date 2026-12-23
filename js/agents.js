@@ -313,7 +313,7 @@
     var phone = a.phone ? '<p class="agent-line">' + esc(formatPhone(a.phone)) + "</p>" : "";
     var email = a.email ? '<p class="agent-line">' + esc(a.email) + "</p>" : "";
     return (
-      '<a class="agent-card" href="' + href + '" data-name="' + esc(a.name) + '" data-languages="' + esc(langs.join("|")) + '">' +
+      '<a class="agent-card" href="' + href + '" data-name="' + esc(a.name) + '" data-slug="' + esc(a.slug) + '" data-dre="' + esc(String(a.dre || "").replace(/\D/g, "")) + '" data-languages="' + esc(langs.join("|")) + '">' +
         photoBlock(a) +
         "<h2>" + esc(a.name) + "</h2>" +
         '<p class="agent-role">' + esc(roleLine(a)) + "</p>" +
@@ -323,8 +323,130 @@
     );
   }
 
+  /* /agents/ roster order: Enrique Esparza is always pinned first. The other
+     agents are sorted by rolling last-12-months CRMLS closed sales volume
+     (high to low), ties by deal count (high to low), then name A-Z. Until the
+     production data arrives (or if it fails), the others stay A-Z. The header
+     Agents menu keeps the feed's alphabetical order. */
+  var PRODUCTION_URL = "https://enesma-idx.enesma.workers.dev/agent-production?dres=";
+  var PRODUCTION_KEY = "enesma_agent_production_v1";
+  var PRODUCTION_MS = 6 * 60 * 60 * 1000;
+  var productionByDre = null;
+  var productionRequestedFor = "";
+
+  function dreDigits(v) {
+    return String(v || "").replace(/\D/g, "").replace(/^0+/, "");
+  }
+
+  function isPinnedBroker(a) {
+    if (!a) return false;
+    var slug = String(a.slug || "").trim().toLowerCase();
+    if (slug === "enrique-esparza" || slug === "enriqueesparza") return true;
+    if (dreDigits(a.dre) === "1926362") return true;
+    return /^\s*enrique\s+esparza/i.test(String(a.name || ""));
+  }
+
+  function byName(a, b) {
+    return String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" });
+  }
+
+  function productionFor(a) {
+    if (!productionByDre) return null;
+    var d = dreDigits(a && a.dre);
+    return d && productionByDre[d] ? productionByDre[d] : null;
+  }
+
+  function sortedRoster() {
+    var list = (window.ENESMA_AGENTS || []).slice();
+    var pinned = list.filter(isPinnedBroker).sort(byName);
+    var rest = list.filter(function (a) { return !isPinnedBroker(a); });
+    rest.sort(function (a, b) {
+      if (productionByDre) {
+        var pa = productionFor(a) || { volume: 0, deals: 0 };
+        var pb = productionFor(b) || { volume: 0, deals: 0 };
+        if ((Number(pb.volume) || 0) !== (Number(pa.volume) || 0)) return (Number(pb.volume) || 0) - (Number(pa.volume) || 0);
+        if ((Number(pb.deals) || 0) !== (Number(pa.deals) || 0)) return (Number(pb.deals) || 0) - (Number(pa.deals) || 0);
+      }
+      return byName(a, b);
+    });
+    return pinned.concat(rest);
+  }
+
   function rosterHtml() {
-    return (window.ENESMA_AGENTS || []).map(rosterCard).join("");
+    return sortedRoster().map(rosterCard).join("");
+  }
+
+  function readProductionCache(key) {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(PRODUCTION_KEY) || "null");
+      if (!saved || saved.key !== key || !saved.at || !saved.map) return null;
+      if (Date.now() - saved.at > PRODUCTION_MS) return null;
+      return saved.map;
+    } catch (e) { return null; }
+  }
+
+  function writeProductionCache(key, map) {
+    try { window.localStorage.setItem(PRODUCTION_KEY, JSON.stringify({ key: key, at: Date.now(), map: map })); } catch (e) {}
+  }
+
+  function reorderRosterCards() {
+    var roster = document.getElementById("agent-roster");
+    if (!roster) return;
+    var cards = Array.prototype.slice.call(roster.querySelectorAll(".agent-card"));
+    if (!cards.length) return;
+    var order = sortedRoster().map(function (a) { return a.slug; });
+    cards.sort(function (x, y) {
+      return order.indexOf(x.getAttribute("data-slug")) - order.indexOf(y.getAttribute("data-slug"));
+    });
+    cards.forEach(function (card) { roster.appendChild(card); });
+    applyRosterFilter();
+  }
+
+  function loadProduction() {
+    if (!document.getElementById("agent-roster")) return;
+    var dres = [];
+    (window.ENESMA_AGENTS || []).forEach(function (a) {
+      var raw = String(a.dre || "").replace(/\D/g, "");
+      if (/^\d{6,10}$/.test(raw) && dres.indexOf(raw) === -1) dres.push(raw);
+    });
+    if (!dres.length) return;
+    dres.sort();
+    var key = dres.join(",");
+    if (productionRequestedFor === key && productionByDre) return;
+    var cached = readProductionCache(key);
+    if (cached) {
+      productionByDre = cached;
+      productionRequestedFor = key;
+      reorderRosterCards();
+      return;
+    }
+    if (productionRequestedFor === key) return;
+    productionRequestedFor = key;
+    if (typeof fetch !== "function") return;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : 0;
+    fetch(PRODUCTION_URL + encodeURIComponent(key), { method: "GET", credentials: "omit", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || data.ok === false || !Array.isArray(data.agents)) throw new Error("shape");
+        var map = {};
+        data.agents.forEach(function (row) {
+          var d = dreDigits(row && row.dre);
+          if (d) map[d] = { volume: Number(row.volume) || 0, deals: Number(row.deals) || 0 };
+        });
+        productionByDre = map;
+        writeProductionCache(key, map);
+        reorderRosterCards();
+      })
+      .catch(function () {
+        /* Keep Enrique first and the others A-Z. Allow a retry on the next roster refresh. */
+        if (timer) clearTimeout(timer);
+        productionRequestedFor = "";
+      });
   }
 
   function applyRosterFilter() {
@@ -486,6 +608,7 @@
       }
       hideBrokenBadges(roster);
       bindRoster();
+      loadProduction();
     }
   }
 
