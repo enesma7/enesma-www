@@ -525,6 +525,115 @@ async function agentListings(url, env, origin) {
   }, origin);
 }
 
+/* ===================== Agent production (rolling last 12 months, closed sales) =====================
+   /agent-production?dres=01926362,02022136
+   For each DRE: CRMLS Closed sales in the rolling last 12 months where the agent is the
+   listing, co-listing, buyer or co-buyer agent. Leases (PropertyType containing "Lease")
+   are excluded. Each deal counts once (ListingKey / ListingId) for volume and deals;
+   sides counts a dual (both sides) deal as 2. Edge-cached for 6 hours. */
+const PRODUCTION_TTL = 6 * 60 * 60;
+function productionWindowStart(now) {
+  // Use the Pacific calendar date so the window matches the brokerage's day.
+  const pt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const d = new Date(pt + "T00:00:00Z");
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+}
+function isLeaseRecord(raw) {
+  return /lease/i.test(String(raw.PropertyType || "")) || /lease/i.test(String(raw.PropertySubType || ""));
+}
+async function productionForDre(env, dre, since) {
+  const variants = dreVariants(dre);
+  const fields = ["ListAgentStateLicense", "CoListAgentStateLicense", "BuyerAgentStateLicense", "CoBuyerAgentStateLicense"];
+  const agentMatch = "(" + fields.map((f) => licenseMatch(f, variants)).join(" or ") + ")";
+  const filter = "StandardStatus eq 'Closed' and InternetEntireListingDisplayYN eq true and ClosePrice gt 0 and CloseDate ge " + since + " and " + agentMatch;
+  const want = dreNorm(dre);
+  const seen = new Set();
+  let volume = 0, deals = 0, sides = 0, leasesExcluded = 0;
+  const top = 200;
+  for (let skip = 0; skip < 2000; skip += top) {
+    const path = "/Property?$top=" + top + "&$skip=" + skip +
+      "&$orderby=" + encodeURIComponent("CloseDate desc") +
+      "&$filter=" + encodeURIComponent(filter);
+    const data = await propcast(env, path);
+    const rows = data.value || [];
+    for (const raw of rows) {
+      if (String(raw.StandardStatus || "").toLowerCase() !== "closed") continue;
+      if (yn(raw.InternetEntireListingDisplayYN, true) === false) continue;
+      const closeDate = String(raw.CloseDate || "").slice(0, 10);
+      if (!closeDate || closeDate < since) continue;
+      const price = Number(raw.ClosePrice) || 0;
+      if (price <= 0) continue;
+      const listSide = [raw.ListAgentStateLicense, raw.CoListAgentStateLicense].some((v) => want && dreNorm(v) === want);
+      const buySide = [raw.BuyerAgentStateLicense, raw.CoBuyerAgentStateLicense].some((v) => want && dreNorm(v) === want);
+      if (!listSide && !buySide) continue;
+      const key = String(raw.ListingKey || raw.ListingId || "");
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      if (isLeaseRecord(raw)) { leasesExcluded++; continue; }
+      deals++;
+      volume += price;
+      sides += listSide && buySide ? 2 : 1;
+    }
+    if (rows.length < top) break;
+  }
+  return { dre, volume: Math.round(volume), deals, sides, leasesExcluded };
+}
+async function agentProduction(request, url, env, origin) {
+  const headers = (status, cache) => {
+    const h = { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) };
+    h["Cache-Control"] = status === 200 && cache ? "public, max-age=" + PRODUCTION_TTL : "no-store";
+    return h;
+  };
+  const dres = [];
+  String(url.searchParams.get("dres") || url.searchParams.get("dre") || "").split(",").map((v) => v.trim()).forEach((v) => {
+    if (!/^\d{6,10}$/.test(v)) return;
+    if (v.replace(/\D/g, "") === BROKERAGE_DRE) return;
+    if (!dres.includes(v)) dres.push(v);
+  });
+  if (!dres.length || dres.length > 50) {
+    return new Response(JSON.stringify({ ok: false, error: "invalid-dres" }), { status: 400, headers: headers(400) });
+  }
+  dres.sort();
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request("https://enesma-idx.enesma.workers.dev/agent-production?dres=" + dres.join(","), { method: "GET" });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const body = await hit.text();
+      const h = headers(200, true);
+      h["X-Cache"] = "HIT";
+      return new Response(body, { status: 200, headers: h });
+    }
+  }
+  const now = new Date();
+  const since = productionWindowStart(now);
+  let agents;
+  try {
+    agents = await Promise.all(dres.map((dre) => productionForDre(env, dre, since)));
+  } catch (err) {
+    return new Response(JSON.stringify({ ok: false, error: "unavailable" }), { status: 502, headers: headers(502) });
+  }
+  const body = JSON.stringify({
+    ok: true,
+    windowStart: since,
+    windowEnd: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(now),
+    months: 12,
+    updatedAt: now.toISOString(),
+    agents
+  });
+  if (cache) {
+    try { await cache.put(cacheKey, new Response(body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=" + PRODUCTION_TTL } })); } catch (e) {}
+  }
+  const h = headers(200, true);
+  h["X-Cache"] = "MISS";
+  return new Response(body, { status: 200, headers: h });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -535,6 +644,10 @@ export default {
     if (url.pathname === "/agent-listings") {
       if (request.method !== "GET") return json({ error: "method" }, origin, 405);
       return agentListings(url, env, origin);
+    }
+    if (url.pathname === "/agent-production") {
+      if (request.method !== "GET") return json({ error: "method" }, origin, 405);
+      return agentProduction(request, url, env, origin);
     }
     if (url.pathname === "/agent-sold") {
       if (request.method !== "GET") return json({ error: "method" }, origin, 405);
