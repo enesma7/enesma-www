@@ -64,7 +64,7 @@ Each gold button opens the matching full-page form in a new tab:
 
 `https://app.enesmarealty.com/leadforms/refer.html` is live. This consumer site has no Refer page, so it is not linked.
 
-The Join page embeds the agent earnings calculator in `#join-calculator` (`css/join-calculator.css?v=1`, `js/join-calculator.js?v=1`). Terms are an 80% split, a $10,000 annual cap, a $200 admin fee per deal, and no monthly fee.
+The Join page embeds the agent earnings calculator in `#join-calculator` (`css/join-calculator.css?v=1`, `js/join-calculator.js?v=3`). Terms are an 80% split, a $10,000 annual cap, a $200 compliance fee per deal, and no monthly fee.
 
 ## DNS (GoDaddy — registrar stays GoDaddy)
 
