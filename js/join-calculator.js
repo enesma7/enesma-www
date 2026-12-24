@@ -2,7 +2,7 @@
    Same math as enesma-calculators join-calculator.html
    at 6b390e57639c1900e746dcfda96665d6c68d6ac0.
    ENESMA terms confirmed by Enrique 2026-10-16, E&O updated 2026-12-03:
-   80% split, $10,000 annual cap, $200 admin fee per deal, no monthly fee,
+   80% split, $10,000 annual cap, $200 compliance fee per deal, no monthly fee,
    $850 E&O per year, charged only when there is at least one transaction. */
 (function () {
   var root = document.getElementById("join-calculator");
@@ -117,10 +117,10 @@
         ? '<div class="f">' +
             inp(1, "split", "Your Split (%)", b.split) +
             fx("Annual Cap", money(ENESMA.cap)) +
-            fx("Admin Fee", money(ENESMA.txnFee), "Per Transaction") +
+            fx("Compliance Fee", money(ENESMA.txnFee), "Per Transaction") +
             fx("E&O Insurance", money(ENESMA.eoYear), "Per Year") +
             fx("Monthly Fee", ENESMA.monthly ? money(ENESMA.monthly) : "$0", "None") +
-          '</div><p class="lock">Cap, admin fee, E&O and monthly fee are fixed ENESMA terms.</p>'
+          '</div><p class="lock">Cap, compliance fee, E&O and monthly fee are fixed ENESMA terms.</p>'
         : '<div class="f">' + (fl ? MAIN_FLAT : MAIN).map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") + "</div>" +
           '<details><summary>More Fees</summary><div class="f">' +
             MORE.map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") +
