@@ -3,8 +3,8 @@
    at 6b390e57639c1900e746dcfda96665d6c68d6ac0.
    ENESMA terms: split updated 2026-12-26 to up to 95/5 (negotiable);
    $10,000 annual cap (resets on anniversary), $200 compliance fee per deal,
-   no monthly/franchise/desk/tech/post-cap fees, $850 E&O per year, charged
-   only when there is at least one transaction. Estimates use the 95% split. */
+   no monthly/franchise/desk/tech/post-cap fees. Estimates use the 95% split.
+   Take-home = commission − 5% split (until the cap) − $200 compliance fee. */
 (function () {
   var root = document.getElementById("join-calculator");
   if (!root) return;
@@ -14,7 +14,7 @@
     cap: 10000,
     monthly: 0,
     txnFee: 200,
-    desk: 0, eoTxn: 0, eoYear: 850, tech: 0, review: 0,
+    desk: 0, eoTxn: 0, eoYear: 0, tech: 0, review: 0,
     franPct: 0, franCap: 0, annual: 0, marketing: 0, postCap: 0,
     benefit: 0,
     capNote: "Cap resets on your anniversary date"
@@ -26,8 +26,6 @@
   var MAIN_FLAT = [["flat", "Flat Fee Per Transaction ($)"], ["monthly", "Monthly Fee ($/mo)"], ["txnFee", "Transaction Fee ($/deal)"]];
   var MORE = [
     ["desk", "Desk Fee ($/mo)"],
-    ["eoTxn", "E&O Insurance ($/deal)"],
-    ["eoYear", "E&O Insurance ($/yr)"],
     ["tech", "Technology Fee ($/mo)"],
     ["review", "Broker Review / Compliance ($/deal)"],
     ["marketing", "Marketing Fee ($/mo)"],
@@ -119,9 +117,8 @@
             fx("Your Split", "Up to 95/5", "Negotiable") +
             fx("Annual Cap", money(ENESMA.cap), "Resets On Anniversary") +
             fx("Compliance Fee", money(ENESMA.txnFee), "Per Transaction") +
-            fx("E&O Insurance", money(ENESMA.eoYear), "Per Year") +
             fx("Monthly Fee", ENESMA.monthly ? money(ENESMA.monthly) : "$0", "None") +
-          '</div><p class="lock">Up to 95% to you · Negotiable. Estimates use the 95% split. Cap, compliance fee, E&amp;O and monthly fee are fixed ENESMA terms. No franchise, desk, tech, or post-cap fees.</p>'
+          '</div><p class="lock">Up to 95% to you · Negotiable. Estimates use the 95% split. Cap, compliance fee and monthly fee are fixed ENESMA terms. No franchise, desk, tech, or post-cap fees.</p>'
         : '<div class="f">' + (fl ? MAIN_FLAT : MAIN).map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") + "</div>" +
           '<details><summary>More Fees</summary><div class="f">' +
             MORE.map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") +
@@ -173,9 +170,9 @@
         "<div><span>Gross Commission (GCI)</span><span>" + money(r.gci) + "</span></div>" +
         "<div><span>" + (r.flat ? "Flat Broker Fee" : "Broker Split") + "</span><span>" + money(r.split) + "</span></div>" +
         "<div><span>Franchise / Royalty</span><span>" + money(r.fran) + "</span></div>" +
-        "<div><span>Per-Deal Fees (Txn, E&amp;O, Review)</span><span>" + money(r.perDeal) + "</span></div>" +
+        "<div><span>Per-Deal Fees (Txn, Review)</span><span>" + money(r.perDeal) + "</span></div>" +
         "<div><span>Post-Cap Fees</span><span>" + money(r.post) + "</span></div>" +
-        "<div><span>Monthly, Annual &amp; E&amp;O Fees</span><span>" + money(r.rec) + "</span></div>" +
+        "<div><span>Monthly &amp; Annual Fees</span><span>" + money(r.rec) + "</span></div>" +
         "<div><span>Total Costs</span><span>" + money(r.cost) + "</span></div>" +
         "<div><span>Other Annual Benefit</span><span>+" + money(r.benefit) + "</span></div>" +
         '<div class="tot"><span>' + (i === 1 ? "You Keep Up To" : "You Keep") + "</span><span>" + money(r.net) + "</span></div>" +

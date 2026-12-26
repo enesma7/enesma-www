@@ -64,7 +64,7 @@ Each gold button opens the matching full-page form in a new tab:
 
 `https://app.enesmarealty.com/leadforms/refer.html` is live. This consumer site has no Refer page, so it is not linked.
 
-The Join page embeds the agent earnings calculator in `#join-calculator` (`css/join-calculator.css?v=1`, `js/join-calculator.js?v=4`). Terms are an up to 95/5 split (up to 95% to the agent, negotiable), a $10,000 annual cap that resets on the anniversary date, a $200 compliance fee per deal, $850 E&O per year once the agent has a transaction, and no monthly, franchise, desk, tech, or post-cap fees. Estimates use the 95% split.
+The Join page embeds the agent earnings calculator in `#join-calculator` (`css/join-calculator.css?v=1`, `js/join-calculator.js?v=5`). Terms are an up to 95/5 split (up to 95% to the agent, negotiable), a $10,000 annual cap that resets on the anniversary date, a $200 compliance fee per deal, and no monthly, franchise, desk, tech, or post-cap fees. Estimates use the 95% split. ENESMA take-home is commission minus the 5% split until the cap, minus the $200 compliance fee per transaction.
 
 ## DNS (GoDaddy — registrar stays GoDaddy)
 
