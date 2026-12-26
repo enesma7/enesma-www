@@ -1,19 +1,20 @@
 /* Agent earnings calculator for /join/.
    Same math as enesma-calculators join-calculator.html
    at 6b390e57639c1900e746dcfda96665d6c68d6ac0.
-   ENESMA terms confirmed by Enrique 2026-10-16, E&O updated 2026-12-03:
-   80% split, $10,000 annual cap, $200 compliance fee per deal, no monthly fee,
-   $850 E&O per year, charged only when there is at least one transaction. */
+   ENESMA terms: split updated 2026-12-26 to up to 95/5 (negotiable);
+   $10,000 annual cap (resets on anniversary), $200 compliance fee per deal,
+   no monthly/franchise/desk/tech/post-cap fees. Estimates use the 95% split.
+   Take-home = commission − 5% split (until the cap) − $200 compliance fee. */
 (function () {
   var root = document.getElementById("join-calculator");
   if (!root) return;
 
   var ENESMA = {
-    split: 80,
+    split: 95,
     cap: 10000,
     monthly: 0,
     txnFee: 200,
-    desk: 0, eoTxn: 0, eoYear: 850, tech: 0, review: 0,
+    desk: 0, eoTxn: 0, eoYear: 0, tech: 0, review: 0,
     franPct: 0, franCap: 0, annual: 0, marketing: 0, postCap: 0,
     benefit: 0,
     capNote: "Cap resets on your anniversary date"
@@ -25,8 +26,6 @@
   var MAIN_FLAT = [["flat", "Flat Fee Per Transaction ($)"], ["monthly", "Monthly Fee ($/mo)"], ["txnFee", "Transaction Fee ($/deal)"]];
   var MORE = [
     ["desk", "Desk Fee ($/mo)"],
-    ["eoTxn", "E&O Insurance ($/deal)"],
-    ["eoYear", "E&O Insurance ($/yr)"],
     ["tech", "Technology Fee ($/mo)"],
     ["review", "Broker Review / Compliance ($/deal)"],
     ["marketing", "Marketing Fee ($/mo)"],
@@ -115,12 +114,11 @@
       }
       var fields = i === 1
         ? '<div class="f">' +
-            inp(1, "split", "Your Split (%)", b.split) +
-            fx("Annual Cap", money(ENESMA.cap)) +
+            fx("Your Split", "Up to 95/5", "Negotiable") +
+            fx("Annual Cap", money(ENESMA.cap), "Resets On Anniversary") +
             fx("Compliance Fee", money(ENESMA.txnFee), "Per Transaction") +
-            fx("E&O Insurance", money(ENESMA.eoYear), "Per Year") +
             fx("Monthly Fee", ENESMA.monthly ? money(ENESMA.monthly) : "$0", "None") +
-          '</div><p class="lock">Cap, compliance fee, E&O and monthly fee are fixed ENESMA terms.</p>'
+          '</div><p class="lock">Up to 95% to you · Negotiable. Estimates use the 95% split. Cap, compliance fee and monthly fee are fixed ENESMA terms. No franchise, desk, tech, or post-cap fees.</p>'
         : '<div class="f">' + (fl ? MAIN_FLAT : MAIN).map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") + "</div>" +
           '<details><summary>More Fees</summary><div class="f">' +
             MORE.map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") +
@@ -172,19 +170,19 @@
         "<div><span>Gross Commission (GCI)</span><span>" + money(r.gci) + "</span></div>" +
         "<div><span>" + (r.flat ? "Flat Broker Fee" : "Broker Split") + "</span><span>" + money(r.split) + "</span></div>" +
         "<div><span>Franchise / Royalty</span><span>" + money(r.fran) + "</span></div>" +
-        "<div><span>Per-Deal Fees (Txn, E&amp;O, Review)</span><span>" + money(r.perDeal) + "</span></div>" +
+        "<div><span>Per-Deal Fees (Txn, Review)</span><span>" + money(r.perDeal) + "</span></div>" +
         "<div><span>Post-Cap Fees</span><span>" + money(r.post) + "</span></div>" +
-        "<div><span>Monthly, Annual &amp; E&amp;O Fees</span><span>" + money(r.rec) + "</span></div>" +
+        "<div><span>Monthly &amp; Annual Fees</span><span>" + money(r.rec) + "</span></div>" +
         "<div><span>Total Costs</span><span>" + money(r.cost) + "</span></div>" +
         "<div><span>Other Annual Benefit</span><span>+" + money(r.benefit) + "</span></div>" +
-        '<div class="tot"><span>You Keep</span><span>' + money(r.net) + "</span></div>" +
+        '<div class="tot"><span>' + (i === 1 ? "You Keep Up To" : "You Keep") + "</span><span>" + money(r.net) + "</span></div>" +
         '<div class="capinfo">' + capTxt(r, B[i]) + "</div>";
     });
     var delta = R[1].net - R[0].net;
     var head = byId("jc-head");
     if (delta > 0) {
       head.className = "head";
-      head.textContent = "You Keep " + money(delta) + " More Per Year With ENESMA Realty";
+      head.textContent = "You Keep Up To " + money(delta) + " More Per Year With ENESMA Realty";
     } else if (delta === 0) {
       head.className = "head neutral";
       head.textContent = "Both Brokerages Come Out Even With These Numbers";
@@ -195,7 +193,7 @@
     var maxNet = Math.max(1, R[0].net > 0 ? R[0].net : 0, R[1].net > 0 ? R[1].net : 0);
     byId("jc-bars").innerHTML = R.map(function (r, i) {
       var width = Math.max(0, r.net) / maxNet * 100;
-      return '<div class="bar"><div class="lbl"><span>' + NAMES[i] + "</span><span>" + money(r.net) +
+      return '<div class="bar"><div class="lbl"><span>' + NAMES[i] + "</span><span>" + (i === 1 ? "Up to " : "") + money(r.net) +
         '</span></div><div class="track"><div class="fill' + (i ? " g" : "") + '" style="width:' + width + '%"></div></div></div>';
     }).join("");
   }
