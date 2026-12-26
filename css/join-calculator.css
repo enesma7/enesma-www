@@ -89,6 +89,13 @@
   box-shadow: 0 0 0 3px rgba(213, 190, 135, 0.25);
 }
 
+#join-calculator label small {
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
 #join-calculator .cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

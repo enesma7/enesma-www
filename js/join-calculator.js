@@ -2,9 +2,10 @@
    Same math as enesma-calculators join-calculator.html
    at 6b390e57639c1900e746dcfda96665d6c68d6ac0.
    ENESMA terms: split updated 2026-12-26 to up to 95/5 (negotiable);
+   Your Split is editable, defaults to 95, and is limited to 0–100.
    $10,000 annual cap (resets on anniversary), $200 compliance fee per deal,
-   no monthly/franchise/desk/tech/post-cap fees. Estimates use the 95% split.
-   Take-home = commission − 5% split (until the cap) − $200 compliance fee. */
+   no monthly/franchise/desk/tech/post-cap fees. Default estimates use 95%.
+   Take-home = commission − broker split (until the cap) − $200 compliance fee. */
 (function () {
   var root = document.getElementById("join-calculator");
   if (!root) return;
@@ -43,6 +44,12 @@
     v = parseFloat(v);
     return isFinite(v) ? v : 0;
   }
+  function clampSplit(v) {
+    v = n(v);
+    if (v < 0) return 0;
+    if (v > 100) return 100;
+    return v;
+  }
   function money(v) {
     return (v < 0 ? "\u2212$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
   }
@@ -57,7 +64,7 @@
     var g = n(G.price) * n(G.comm) / 100;
     var T = Math.max(0, Math.round(n(G.txns)));
     var flat = b.plan === "flat";
-    var sp = (b.split === "" || b.split == null) ? 100 : n(b.split);
+    var sp = (b.split === "" || b.split == null) ? 100 : clampSplit(b.split);
     var cap = flat ? 0 : n(b.cap);
     var fc = n(b.franCap);
     var split = 0, fran = 0, perDeal = 0, post = 0, capDeal = null, franDeal = null;
@@ -93,6 +100,11 @@
   function fx(label, value, note) {
     return '<div class="fx">' + label + "<b>" + value + (note ? "<small>" + note + "</small>" : "") + "</b></div>";
   }
+  function splitField(path, v, help) {
+    return '<label>Your Split (%)<input type="number" min="0" max="100" step="any" inputmode="decimal"' +
+      ' value="' + esc(v) + '" placeholder="95" data-p="' + path + '" data-k="split">' +
+      (help ? "<small>" + help + "</small>" : "") + "</label>";
+  }
 
   function draw() {
     byId("jc-glob").innerHTML =
@@ -114,11 +126,11 @@
       }
       var fields = i === 1
         ? '<div class="f">' +
-            fx("Your Split", "Up to 95/5", "Negotiable") +
+            splitField(1, b.split, "Up to 95/5 · Negotiable") +
             fx("Annual Cap", money(ENESMA.cap), "Resets On Anniversary") +
             fx("Compliance Fee", money(ENESMA.txnFee), "Per Transaction") +
             fx("Monthly Fee", ENESMA.monthly ? money(ENESMA.monthly) : "$0", "None") +
-          '</div><p class="lock">Up to 95% to you · Negotiable. Estimates use the 95% split. Cap, compliance fee and monthly fee are fixed ENESMA terms. No franchise, desk, tech, or post-cap fees.</p>'
+          '</div><p class="lock">Your Split is editable. Up to 95/5 · Negotiable. Cap, compliance fee and monthly fee are fixed ENESMA terms. No franchise, desk, tech, or post-cap fees.</p>'
         : '<div class="f">' + (fl ? MAIN_FLAT : MAIN).map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") + "</div>" +
           '<details><summary>More Fees</summary><div class="f">' +
             MORE.map(function (m) { return inp(i, m[0], m[1], b[m[0]]); }).join("") +
@@ -142,7 +154,14 @@
     root.querySelectorAll("input").forEach(function (el) {
       el.addEventListener("input", function () {
         var target = el.getAttribute("data-p") === "g" ? G : B[+el.getAttribute("data-p")];
-        target[el.getAttribute("data-k")] = el.value;
+        var key = el.getAttribute("data-k");
+        if (key === "split" && el.value !== "") {
+          var clamped = clampSplit(el.value);
+          if (String(clamped) !== String(el.value) && n(el.value) !== clamped) el.value = String(clamped);
+          target[key] = clamped;
+        } else {
+          target[key] = el.value;
+        }
         update();
       });
     });
