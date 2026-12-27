@@ -127,13 +127,17 @@
     for (var i = 0; i < nodes.length; i++) paint(nodes[i]);
   }
 
-  function postFavorite(listing, identity) {
+  function postFavorite(listing, identity, remove) {
     var IDX = window.ENESMA_IDX || {};
     var agent = attributedAgent() || {};
     var buyer = identity || buyerRecord();
+    var kind = remove ? "remove_listing_favorite" : "listing_favorite";
     var payload = {
-      type: "listing_favorite",
-      inquiryType: "listing_favorite",
+      type: kind,
+      inquiryType: kind,
+      action: remove ? "removeListingFavorite" : "listingFavorite",
+      notifyAgent: !remove,
+      alertAgent: !remove,
       agentSlug: agent.slug || "",
       agentId: agent.id || "",
       agentName: agent.name || "",
@@ -183,7 +187,17 @@
     if (!listing || !listing.mlsId || alreadyAlerted(listing.mlsId)) return Promise.resolve();
     if (!hasIdentity()) return Promise.resolve();
     markAlerted(listing.mlsId);
-    return postFavorite(listing);
+    return postFavorite(listing, null, false);
+  }
+
+  function clearAlerted(mls) {
+    writeJson(sessionStorage, ALERT_KEY, alerted().filter(function (id) { return id !== String(mls); }));
+  }
+
+  function syncRemoval(listing) {
+    if (!listing || !listing.mlsId) return Promise.resolve();
+    clearAlerted(listing.mlsId);
+    return postFavorite(listing, null, true);
   }
 
   function closePopup() {
@@ -255,6 +269,7 @@
     if (isHearted(listing.mlsId)) {
       setHearted(listing.mlsId, false);
       paintAll(document);
+      syncRemoval(listing);
       return;
     }
     heartListing(listing, false);
