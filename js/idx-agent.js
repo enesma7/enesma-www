@@ -70,7 +70,11 @@
     ["q", "minPrice", "maxPrice", "beds", "baths", "type", "status", "sort"].forEach(function (key) {
       if (query[key]) q.set(key, query[key]);
     });
-    if (agent && agent.slug) q.set("a", agent.slug);
+    if (agent && agent.slug) q.set("agent", agent.slug);
+    if (IDX.lockedRecord && IDX.lockedRecord()) {
+      q.set("locked", "1");
+      if (!q.get("view")) q.set("view", "list");
+    }
     var path = (IDX.cfg && IDX.cfg.searchPath) || "homes/";
     var s = q.toString();
     return IDX.root() + path + (s ? "?" + s : "");
@@ -256,7 +260,9 @@
 
   function soldHref(listing, agent) {
     var mls = (listing && (listing.mlsId || listing.listingId)) || "";
-    return IDX.root() + "homes/listing/?mls=" + encodeURIComponent(mls) + "&agent=" + encodeURIComponent(agent.slug);
+    var href = IDX.root() + "homes/listing/?mls=" + encodeURIComponent(mls) + "&agent=" + encodeURIComponent(agent.slug);
+    if (IDX.lockedRecord && IDX.lockedRecord()) href += "&locked=1";
+    return href;
   }
 
   function sortSold(list) {

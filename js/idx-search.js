@@ -18,8 +18,20 @@
       type: ($("idx-type") || {}).value || "",
       status: IDX.isDefaultStatus(status) ? "" : status,
       sort: ($("idx-sort") || {}).value || "newest",
-      agent: IDX.agentScope()
+      agent: IDX.agentScope(),
+      view: currentView(),
+      locked: (IDX.lockedRecord && IDX.lockedRecord()) ? "1" : ""
     };
+  }
+
+  function currentView() {
+    var split = $("idx-split");
+    if (split && split.classList.contains("map-on")) return "map";
+    var q = IDX.params();
+    var view = String(q.get("view") || "").toLowerCase();
+    if (view === "map") return "map";
+    if (view === "list") return "list";
+    return (IDX.lockedRecord && IDX.lockedRecord()) ? "list" : "";
   }
 
   function writeForm(query) {
@@ -113,12 +125,15 @@
     var split = $("idx-split");
     var listBtn = $("idx-view-list");
     var mapBtn = $("idx-view-map");
-    function setView(mapOn) {
+    function setView(mapOn, skipUrl) {
       if (!split) return;
       split.classList.toggle("map-on", mapOn);
+      split.classList.toggle("view-map", mapOn);
+      split.classList.toggle("view-list", !mapOn);
       if (listBtn) listBtn.classList.toggle("off", mapOn);
       if (mapBtn) mapBtn.classList.toggle("off", !mapOn);
       if (mapOn && map) setTimeout(function () { map.invalidateSize(); }, 80);
+      if (!skipUrl) pushUrl(readForm());
     }
     if (listBtn) listBtn.addEventListener("click", function () { setView(false); });
     if (mapBtn) mapBtn.addEventListener("click", function () { setView(true); });
@@ -129,7 +144,11 @@
       return;
     }
     writeForm(query);
-    if (query.view === "map") setView(true);
+    var locked = !!(IDX.lockedRecord && IDX.lockedRecord());
+    var wantMap = query.view === "map";
+    var wantList = query.view === "list" || locked;
+    if (wantMap) setView(true, true);
+    else if (wantList) setView(false, true);
     IDX.whenRoster(function () {
       var agent = IDX.resolveAgent();
       var banner = $("idx-agent-banner");

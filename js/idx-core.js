@@ -56,7 +56,28 @@
     window.ENESMA_ACTIVE_AGENT = null;
   }
 
+  function lockedRecord() {
+    var api = window.ENESMA_LOCK;
+    if (api && api.active && api.active()) return api.record();
+    return null;
+  }
+
+  function lockedSlug() {
+    var rec = lockedRecord();
+    if (!rec) return "";
+    if (slugOk(rec.slug)) return rec.slug;
+    var clean = String(rec.cleanUrl || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (clean && key === clean) return list[i].slug;
+    }
+    return "";
+  }
+
   function agentScope() {
+    var locked = lockedSlug();
+    if (locked) return locked;
     var body = document.body;
     var fromBody = body && (body.getAttribute("data-idx-agent") || body.getAttribute("data-agent"));
     var q = params();
@@ -71,17 +92,29 @@
     options = options || {};
     var slug = agentScope();
     var agent = slug ? findAgent(slug) : null;
-    if (!agent && options.fallbackBroker) agent = findAgent("enrique-esparza");
+    if (!agent && lockedRecord()) {
+      var rec = lockedRecord();
+      var clean = String((rec && rec.cleanUrl) || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      var list = window.ENESMA_AGENTS || [];
+      for (var i = 0; i < list.length; i++) {
+        var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (clean && key === clean) { agent = list[i]; break; }
+      }
+    }
+    if (!agent && options.fallbackBroker && !lockedRecord()) agent = findAgent("enrique-esparza");
     if (agent) rememberAgent(agent);
     return agent;
   }
 
   function agentSiteHref(agent) {
-    if (!agent) return root() + "agents/";
-    if (agent.pageHref) return root() + agent.pageHref;
-    var key = String(agent.name || agent.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (key) return root() + key + "/";
-    return root() + "agents/";
+    var href = root() + "agents/";
+    if (agent && agent.pageHref) href = root() + agent.pageHref;
+    else if (agent) {
+      var key = String(agent.name || agent.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (key) href = root() + key + "/";
+    }
+    if (lockedRecord()) href += (href.indexOf("?") === -1 ? "?" : "&") + "locked=1";
+    return href;
   }
 
   function findAgent(slug) {
@@ -261,6 +294,7 @@
     if (mls) q.set("mls", mls);
     var agent = (extra && extra.agent) || agentScope();
     if (agent) q.set("agent", agent);
+    if (lockedRecord()) q.set("locked", "1");
     return root() + (cfg.listingPath || "homes/listing/") + "?" + q.toString();
   }
 
@@ -268,6 +302,7 @@
     var q = query instanceof URLSearchParams ? query : new URLSearchParams(query || "");
     var agent = agentScope();
     if (agent && !q.get("agent")) q.set("agent", agent);
+    if (lockedRecord()) q.set("locked", "1");
     var s = q.toString();
     return root() + (cfg.searchPath || "homes/") + (s ? "?" + s : "");
   }
@@ -686,7 +721,8 @@
       status: p.get("status") || "",
       sort: p.get("sort") || "newest",
       agent: p.get("agent") || agentScope(),
-      view: p.get("view") || ""
+      view: p.get("view") || "",
+      locked: p.get("locked") || (lockedRecord() ? "1" : "")
     };
   }
 
@@ -937,6 +973,7 @@
     esc: esc,
     params: params,
     agentScope: agentScope,
+    lockedRecord: lockedRecord,
     findAgent: findAgent,
     firstName: firstName,
     formatPhone: formatPhone,

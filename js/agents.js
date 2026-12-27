@@ -520,7 +520,7 @@
       "</section>" +
       '<section class="not-found"><div class="shell">' +
         "<p>That agent is not on the ENESMA Realty roster.</p>" +
-        '<div class="cta-wrap"><a class="cta" href="' + root() + 'agents/">Meet Our Agents</a></div>' +
+        '<div class="cta-wrap"><a class="cta" href="' + (window.ENESMA_LOCK && window.ENESMA_LOCK.active && window.ENESMA_LOCK.active() ? window.ENESMA_LOCK.agentHomeHref() : (root() + "agents/")) + '">' + (window.ENESMA_LOCK && window.ENESMA_LOCK.active && window.ENESMA_LOCK.active() ? "Home" : "Meet Our Agents") + "</a></div>" +
       "</div></section>"
     );
   }

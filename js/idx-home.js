@@ -30,6 +30,7 @@
     if (tab === "rent") q.set("type", type || "Residential Lease");
     var agent = IDX.agentScope();
     if (agent) q.set("agent", agent);
+    if (IDX.lockedRecord && IDX.lockedRecord()) q.set("locked", "1");
     return q;
   }
 

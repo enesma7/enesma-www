@@ -434,6 +434,26 @@ body[data-page="home"] .tile .dash { width: 44px; }
   display: none;
   gap: 8px;
 }
+body.locked-agent .idx-view-toggle,
+body:has(.idx-split.view-list) .idx-view-toggle,
+body:has(.idx-split.view-map) .idx-view-toggle {
+  display: flex;
+}
+.idx-split.view-list {
+  grid-template-columns: 1fr;
+}
+.idx-split.view-list .idx-map-pane { display: none; }
+.idx-split.view-map,
+.idx-split.map-on.view-map {
+  grid-template-columns: 1fr;
+}
+.idx-split.view-map .idx-results { display: none; }
+.idx-split.view-map .idx-map-pane {
+  position: relative;
+  top: auto;
+  height: calc(100vh - var(--header));
+  min-height: 70vh;
+}
 .idx-view-toggle button {
   border: 0;
   border-radius: 999px;

@@ -240,7 +240,8 @@
   function start() {
     var mls = IDX.params().get("mls") || "";
     IDX.whenRoster(function () {
-      var agent = IDX.resolveAgent({ fallbackBroker: true });
+      var locked = !!(IDX.lockedRecord && IDX.lockedRecord());
+      var agent = IDX.resolveAgent({ fallbackBroker: !locked });
       IDX.listingByMls(mls).then(function (pack) {
         render(pack, agent);
       }).catch(function () {
