@@ -1,15 +1,16 @@
 {
   "agents": [
     {
+      "id": "UYligoJSenB8Yxm",
       "slug": "enrique-esparza",
       "name": "Enrique Esparza",
       "role": "Broker",
-      "phone": "(909) 212-2994",
+      "phone": "909.212.2994",
       "email": "enrique@enesmabroker.com",
       "web": "https://enriqueesparza.com",
       "webLabel": "enriqueesparza.com",
       "dre": "01926362",
-      "img": "assets/agents/enrique.jpg",
+      "img": "assets/agents/enrique.webp",
       "languages": [
         "English",
         "Spanish"
@@ -17,14 +18,14 @@
       "social": [
         {
           "label": "Facebook",
-          "href": "https://www.facebook.com/enesma7/"
+          "href": "https://www.facebook.com/enesma7"
         },
         {
           "label": "Instagram",
           "href": "https://www.instagram.com/enesma7/"
         },
         {
-          "label": "TikTok",
+          "label": "Tiktok",
           "href": "https://www.tiktok.com/@enesma7"
         },
         {
@@ -32,19 +33,85 @@
           "href": "https://x.com/enesma7_"
         },
         {
-          "label": "LinkedIn",
-          "href": "https://www.linkedin.com/in/enesma7"
+          "label": "Linkedin",
+          "href": "https://www.linkedin.com/in/enesma7/"
         },
         {
-          "label": "YouTube",
+          "label": "Youtube",
           "href": "https://www.youtube.com/@enesma7"
         },
         {
           "label": "Zillow",
-          "href": "https://www.zillow.com/profile/ENESMA#reviews"
+          "href": "https://www.zillow.com/profile/ENESMA"
         }
       ],
-      "bioHtml": "<p>With over 13 years of experience and over 100 closed transactions, I’ve built my real estate business on two principles: <strong>integrity first, results always.</strong> For me, real estate is about more than buying and selling properties. It’s about building lasting relationships, earning trust, and helping people make confident decisions about their future.</p>\n<p>As a bilingual professional fluent in English and Spanish, I enjoy working with first-time homebuyers, sellers, investors, and homeowners navigating short sales and foreclosures. My clients know they can count on me for honest advice, responsive communication, and in-depth knowledge of the Southern California real estate market. I take pride in going the extra mile to make every transaction as smooth and stress-free as possible.</p>\n<p>Whether you're buying your first home, selling a property, or exploring investment opportunities, I’m committed to understanding your goals and helping you achieve them. I proudly serve clients throughout Southern California, bringing local market expertise, personalized guidance, and a commitment to getting results. More than 77% of my business comes from referrals, which I consider one of the greatest compliments I can receive. The trust my clients place in me is something I work hard to earn with every transaction.</p>\n\n<p><strong>Whether you're ready to make a move or just exploring your options, I’m always happy to talk and help you plan your next step.</strong> </p>"
+      "badges": [],
+      "bioHtml": "<p>With over 13 years of experience and over 100 closed transactions, I’ve built my real estate business on two principles: integrity first, results always. For me, real estate is about more than buying and selling properties. It’s about building lasting relationships, earning trust, and helping people make confident decisions about their future.</p>\n<p>As a bilingual professional fluent in English and Spanish, I enjoy working with first-time homebuyers, sellers, investors, and homeowners navigating short sales and foreclosures. My clients know they can count on me for honest advice, responsive communication, and in-depth knowledge of the Southern California real estate market. I take pride in going the extra mile to make every transaction as smooth and stress-free as possible.</p>\n<p>Whether you're buying your first home, selling a property, or exploring investment opportunities, I’m committed to understanding your goals and helping you achieve them. I proudly serve clients throughout Southern California, bringing local market expertise, personalized guidance, and a commitment to getting results. More than 77% of my business comes from referrals, which I consider one of the greatest compliments I can receive. The trust my clients place in me is something I work hard to earn with every transaction.</p>\n<p>Whether you're ready to make a move or just exploring your options, I’m always happy to talk and help you plan your next step.</p>",
+      "updatedAt": "2026-12-08T19:17:23.884Z"
+    },
+    {
+      "id": "UeN9JlXjIrKe2RZ",
+      "slug": "ana-suarez",
+      "name": "Ana Suarez",
+      "role": "Realtor",
+      "phone": "(909) 721-2160",
+      "email": "latinoayuda4u@gmail.com",
+      "web": "",
+      "webLabel": "",
+      "dre": "01864832",
+      "img": "assets/agents/ana-suarez.webp",
+      "languages": [
+        "English"
+      ],
+      "social": [
+        {
+          "label": "Facebook",
+          "href": "https://www.facebook.com/ana.lunasuarez"
+        },
+        {
+          "label": "Instagram",
+          "href": "https://www.instagram.com/a_suarezfontana/"
+        },
+        {
+          "label": "Tiktok",
+          "href": "https://www.tiktok.com/@anafontana65"
+        }
+      ],
+      "badges": [
+        "founder-realtor"
+      ],
+      "bioHtml": "",
+      "updatedAt": "2026-12-23T00:14:29.337Z"
+    },
+    {
+      "id": "U6gIZHfhfvzyi5I",
+      "slug": "lilia-amador",
+      "name": "Lilia Amador",
+      "role": "Realtor",
+      "phone": "9095508755",
+      "email": "realtorlilia1@gmail.com",
+      "web": "https://Liliaamador.com",
+      "webLabel": "Liliaamador.com",
+      "dre": "02022136",
+      "img": "assets/agents/lilia-amador.webp",
+      "languages": [
+        "English"
+      ],
+      "social": [
+        {
+          "label": "Instagram",
+          "href": "https://www.instagram.com/my_realtor_lilia/"
+        },
+        {
+          "label": "Tiktok",
+          "href": "https://www.tiktok.com/@RealtorLilia"
+        }
+      ],
+      "badges": [
+        "founder-realtor"
+      ],
+      "bioHtml": "",
+      "updatedAt": "2026-12-08T21:15:36.734Z"
     }
   ]
 }

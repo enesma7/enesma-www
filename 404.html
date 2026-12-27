@@ -16,11 +16,11 @@
       window.__ENESMA_BASE = base;
       var css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = base + "css/site.css?v=17";
+      css.href = base + "css/site.css?v=18";
       document.head.appendChild(css);
       var idx = document.createElement("link");
       idx.rel = "stylesheet";
-      idx.href = base + "css/idx.css?v=13";
+      idx.href = base + "css/idx.css?v=14";
       document.head.appendChild(idx);
       var icon = document.createElement("link");
       icon.rel = "icon";
@@ -35,7 +35,10 @@
   <noscript>
     <nav class="noscript-nav" aria-label="Primary">
       <a href="https://www.enesmarealty.com/">Home</a>
-      <a href="https://enesma7.github.io/enesma-www/">Preview Home</a>
+      <a href="https://www.enesmarealty.com/buy/">Buy</a>
+      <a href="https://www.enesmarealty.com/sell/">Sell</a>
+      <a href="https://www.enesmarealty.com/agents/">Agents</a>
+      <a href="https://www.enesmarealty.com/contact/">Contact</a>
       <a href="https://agent.enesmarealty.com">AGENT LOGIN</a>
     </nav>
     <div class="noscript-foot">
@@ -72,12 +75,12 @@
         script.onload = next || function () {};
         document.body.appendChild(script);
       }
-      load(base + "js/agents.js?v=21", function () {
-        load(base + "js/site.js?v=16", function () {
+      load(base + "js/agents.js?v=22", function () {
+        load(base + "js/site.js?v=17", function () {
           load(base + "js/idx-config.js?v=5", function () {
-            load(base + "js/idx-core.js?v=16", function () {
+            load(base + "js/idx-core.js?v=17", function () {
               load(base + "js/idx-lead.js?v=1", function () {
-                load(base + "js/idx-agent.js?v=11");
+                load(base + "js/idx-agent.js?v=12");
               });
             });
           });

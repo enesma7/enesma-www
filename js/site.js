@@ -666,8 +666,14 @@
         });
       })(slots[i]);
     }
-    if (!slots[1].getAttribute("src")) arm(slots[1], clips[clipAt[1]]);
-    else {
+    slots[1].preload = "none";
+    slots[1].setAttribute("preload", "none");
+    function armNextWhenReady() {
+      if (!slots[1].getAttribute("src")) arm(slots[1], clips[clipAt[1]]);
+    }
+    slots[0].addEventListener("playing", armNextWhenReady, { once: true });
+    setTimeout(armNextWhenReady, 2500);
+    if (slots[1].getAttribute("src")) {
       (function (el) {
         function park() {
           if (el.classList.contains("over")) return;
@@ -740,11 +746,75 @@
     for (var j = 0; j < nodes.length; j++) io.observe(nodes[j]);
   }
 
+  function ensureDisclaimer() {
+    var host = document.getElementById("idx-page-disclaimer");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "idx-page-disclaimer";
+      host.className = "idx-page-disclaimer";
+      var footer = document.getElementById("site-footer");
+      if (footer && footer.parentNode) footer.parentNode.insertBefore(host, footer);
+      else if (document.body) document.body.appendChild(host);
+    }
+    if (host.getAttribute("data-filled") === "1" || (host.innerHTML && host.innerHTML.trim())) return;
+    host.setAttribute("data-filled", "1");
+    host.innerHTML =
+      '<div class="idx-wrap"><div class="idx-disclaimer">' +
+        '<div class="idx-disclaimer-bar" aria-hidden="true"></div>' +
+        "<div>" +
+          "<b>Listing data from California Regional MLS.</b> " +
+          "Information deemed reliable but not guaranteed. Data provided by CRMLS. " +
+          "This information is for your personal, non-commercial use and may not be used for any purpose other than to identify prospective properties you may be interested in purchasing. " +
+          "Listing Agent and Listing Office are shown on each listing. " +
+          'Accuracy comments: <a href="mailto:info@enesmarealty.com">info@enesmarealty.com</a>.' +
+        "</div>" +
+      "</div></div>";
+  }
+
+  function ensureSeo() {
+    var head = document.head;
+    if (!head) return;
+    function has(sel) { return !!head.querySelector(sel); }
+    var title = document.title || "ENESMA Realty";
+    var descNode = head.querySelector('meta[name="description"]');
+    var desc = descNode ? descNode.getAttribute("content") : "";
+    var imageNode = head.querySelector('meta[property="og:image"]');
+    var image = imageNode ? imageNode.getAttribute("content") : "https://www.enesmarealty.com/assets/scenic-socal.jpg";
+    function addMeta(attr, key, value) {
+      if (has("meta[" + attr + '="' + key + '"]')) return;
+      var meta = document.createElement("meta");
+      meta.setAttribute(attr, key);
+      meta.setAttribute("content", value);
+      head.appendChild(meta);
+    }
+    addMeta("name", "twitter:card", "summary_large_image");
+    addMeta("name", "twitter:title", title);
+    if (desc) addMeta("name", "twitter:description", desc);
+    addMeta("name", "twitter:image", image);
+    if (!head.querySelector('script[type="application/ld+json"]')) {
+      var ld = document.createElement("script");
+      ld.type = "application/ld+json";
+      ld.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "RealEstateAgent",
+        name: "ENESMA Realty",
+        url: "https://www.enesmarealty.com/",
+        email: "info@enesmarealty.com",
+        telephone: "+1-909-566-0505",
+        areaServed: "California",
+        image: image
+      });
+      head.appendChild(ld);
+    }
+  }
+
   function boot() {
     var headerSlot = document.getElementById("site-header");
     var footerSlot = document.getElementById("site-footer");
     if (headerSlot) headerSlot.innerHTML = headerHtml();
     if (footerSlot) footerSlot.innerHTML = footerHtml();
+    ensureDisclaimer();
+    ensureSeo();
 
     var btn = document.querySelector(".menu-btn");
     var top = document.querySelector(".top");

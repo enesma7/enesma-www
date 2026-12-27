@@ -75,13 +75,6 @@
         return IDX.featuredHomeStatus(listing);
       });
       if (!listings.length) {
-        /* No Coming Soon / Active office listings right now: show Under Contract
-           office listings instead of an empty Featured Homes section. */
-        listings = all.filter(function (listing) {
-          return IDX.statusKey(listing) === "contract";
-        });
-      }
-      if (!listings.length) {
         grid.innerHTML = '<p class="idx-empty">No featured listings are available to display right now.</p>';
       } else {
         grid.innerHTML = IDX.sliderHtml(listings.map(function (listing) {

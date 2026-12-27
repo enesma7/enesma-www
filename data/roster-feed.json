@@ -1,5 +1,9 @@
 {
   "_comment": "feedUrl is the shared public roster. Public agent websites use /firstnamelastname/. staticSlugs are older profile folders that still exist. If the feed fails, times out, returns ok:false, or returns no agents, the site uses data/roster.json.",
   "feedUrl": "https://script.google.com/macros/s/AKfycbzYtmzYv74D0yi0sVy-_JaLDYlNLSU795sqhREsqbGYYU1BEDR5KDAB7Du9Mm0Gp4ba/exec?action=publicAgents",
-  "staticSlugs": ["enrique-esparza"]
+  "staticSlugs": [
+    "enrique-esparza",
+    "ana-suarez",
+    "lilia-amador"
+  ]
 }

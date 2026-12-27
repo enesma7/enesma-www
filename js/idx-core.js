@@ -211,9 +211,16 @@
     return statusKey(listing) === "sold";
   }
 
+  function httpsUrl(url) {
+    var value = String(url || "");
+    if (/^http:\/\/media\.crmls\.org\//i.test(value)) return "https://" + value.slice(7);
+    return value;
+  }
+
   function photosOf(listing) {
     var photos = (listing && listing.photos) || [];
     if (!photos.length && listing && listing.primaryPhoto) photos = [listing.primaryPhoto];
+    photos = photos.map(httpsUrl).filter(Boolean);
     if (isClosed(listing)) return photos.slice(0, 1);
     return photos.slice();
   }
@@ -331,15 +338,14 @@
     if (contact && contact !== office && contact !== agent) {
       lines.push('<div class="idx-attr-line">' + esc(contact) + "</div>");
     }
-    if (!isInHouseListing(listing)) {
-      lines.push('<div class="idx-attr-line">Advertised by ENESMA Realty</div>');
-    }
+    lines.push('<div class="idx-attr-line">Advertised by ENESMA Realty</div>');
     if (!lines.length) return "";
     return '<div class="idx-attr">' + lines.join("") + "</div>";
   }
 
   function disclaimerHtml(meta) {
-    var when = formatWhen(meta && meta.lastUpdated);
+    var stamp = (meta && meta.lastUpdated) || new Date().toISOString();
+    var when = formatWhen(stamp);
     var demo = isDemo() || (meta && meta.mode === "demo");
     var preview = demo
       ? '<p class="idx-preview-note"><b>Preview mode.</b> These are sample California listings so search, map, and detail pages can be reviewed before the live CRMLS Worker is connected.</p>'
@@ -537,12 +543,12 @@
     if (!raw || typeof raw !== "object") return null;
     if (yn(raw.InternetEntireListingDisplayYN, yn(raw.internetEntireListingDisplayYN, true)) === false) return null;
     var photos = [];
-    if (Array.isArray(raw.photos)) photos = raw.photos.filter(Boolean);
+    if (Array.isArray(raw.photos)) photos = raw.photos.filter(Boolean).map(httpsUrl);
     else if (Array.isArray(raw.Media)) {
       raw.Media.slice().sort(function (a, b) {
         return (Number(a && a.Order) || 0) - (Number(b && b.Order) || 0);
       }).forEach(function (m) {
-        if (m && (m.MediaURL || m.mediaURL)) photos.push(m.MediaURL || m.mediaURL);
+        if (m && (m.MediaURL || m.mediaURL)) photos.push(httpsUrl(m.MediaURL || m.mediaURL));
       });
     }
     var addressOk = yn(raw.InternetAddressDisplayYN, yn(raw.internetAddressDisplayYN, true));
@@ -751,6 +757,7 @@
     var lastUpdated = "";
     var mode = "live";
     var request = copyQuery(query);
+    var want = Math.max(24, Number(query && query.limit) || 24);
     if (request.status) request.status = workerStatus(request.status);
     function take(skip) {
       return liveSearchPage(request, skip).then(function (data) {
@@ -760,8 +767,15 @@
         if (!query.type) page = page.filter(pricedHome);
         page = page.filter(function (listing) { return listingMatchesStatus(listing, query.status); });
         collected = collected.concat(page);
-        if (collected.length >= 24 || (data.listings || []).length < 40 || skip >= 160) {
-          return { mode: mode, lastUpdated: lastUpdated, listings: collected };
+        var rawLen = (data.listings || []).length;
+        var exhausted = rawLen < 40 || skip >= 2000;
+        if (collected.length >= want || exhausted) {
+          return {
+            mode: mode,
+            lastUpdated: lastUpdated,
+            listings: collected,
+            hasMore: !exhausted && (collected.length >= want || rawLen >= 40)
+          };
         }
         return take(skip + 40);
       });
@@ -786,7 +800,8 @@
       });
     });
     listings = filterListings(listings, query);
-    return { mode: mode, lastUpdated: lastUpdated, listings: listings };
+    var hasMore = (packs || []).some(function (pack) { return pack && pack.hasMore; });
+    return { mode: mode, lastUpdated: lastUpdated, listings: listings, hasMore: hasMore };
   }
 
   function search(query) {
@@ -804,6 +819,7 @@
     } else {
       run = liveSearchCollect(query).then(function (pack) {
         pack.listings = filterListings(pack.listings, query);
+        pack.hasMore = !!pack.hasMore || pack.listings.length >= (Number(query.limit) || 24);
         return pack;
       });
     }
@@ -928,7 +944,7 @@
     else run();
     setTimeout(function () {
       if (!done) { done = true; fn(); }
-    }, 6500);
+    }, 12000);
   }
 
   window.ENESMA_IDX = {
@@ -957,6 +973,7 @@
     statusKey: statusKey,
     statusLabel: statusLabel,
     photosOf: photosOf,
+    httpsUrl: httpsUrl,
     displayAddress: displayAddress,
     streetLine: streetLine,
     cityLine: cityLine,
