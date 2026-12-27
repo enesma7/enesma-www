@@ -81,7 +81,8 @@
         "<b>" + IDX.esc(IDX.money(listing.listPrice)) + "</b><br>" +
         IDX.esc(IDX.displayAddress(listing)) + "<br>" +
         (credit ? '<span class="idx-attr-line">Listed by ' + IDX.esc(credit) + "</span><br>" : "") +
-        '<a href="' + IDX.esc(IDX.listingHref(listing)) + '">View listing</a>'
+        '<a href="' + IDX.esc(IDX.listingHref(listing)) + '">View listing</a>',
+        { maxWidth: 240, autoPan: true, autoPanPadding: [20, 20], keepInView: true }
       );
       markers.push(mk);
       bounds.push([lat, lng]);
