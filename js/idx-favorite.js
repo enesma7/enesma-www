@@ -4,6 +4,7 @@
   var FAV_KEY = "enesma_favorites_v1";
   var BUYER_KEY = "enesma_fav_buyer_v1";
   var ALERT_KEY = "enesma_fav_alert_v1";
+  var DEFAULT_SCOPE = "default";
 
   function params() {
     try { return new URLSearchParams(location.search); }
@@ -23,8 +24,72 @@
     try { store.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
 
+  function slugOk(value) {
+    return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value || ""));
+  }
+
+  function normalizeSlug(value) {
+    var slug = String(value || "").trim().toLowerCase();
+    return slugOk(slug) ? slug : "";
+  }
+
+  function cleanKey(value) {
+    return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function slugFromClean(clean) {
+    clean = cleanKey(clean);
+    if (!clean) return "";
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      var agent = list[i] || {};
+      if (cleanKey(agent.slug) === clean || cleanKey(agent.name) === clean) {
+        return normalizeSlug(agent.slug);
+      }
+    }
+    return "";
+  }
+
+  function activeAgentSlug() {
+    var LOCK = window.ENESMA_LOCK;
+    var IDX = window.ENESMA_IDX;
+    if (LOCK && LOCK.active && LOCK.active()) {
+      var locked = normalizeSlug(LOCK.slug && LOCK.slug());
+      if (locked) return locked;
+      var rec = LOCK.record && LOCK.record();
+      locked = normalizeSlug(rec && rec.slug);
+      if (locked) return locked;
+      locked = slugFromClean((LOCK.cleanUrl && LOCK.cleanUrl()) || (rec && rec.cleanUrl) || "");
+      if (locked) return locked;
+    }
+    if (IDX && IDX.lockedRecord && IDX.lockedRecord()) {
+      var lockedRec = IDX.lockedRecord();
+      var fromLock = normalizeSlug(lockedRec && lockedRec.slug) || slugFromClean(lockedRec && lockedRec.cleanUrl);
+      if (fromLock) return fromLock;
+    }
+    var q = params();
+    var fromQuery = normalizeSlug(q.get("agent") || q.get("a") || "");
+    if (fromQuery) return fromQuery;
+    var body = document.body;
+    var fromBody = body && normalizeSlug(body.getAttribute("data-agent") || body.getAttribute("data-idx-agent") || "");
+    if (fromBody) return fromBody;
+    if (IDX && IDX.agentScope) {
+      var scoped = normalizeSlug(IDX.agentScope());
+      if (scoped) return scoped;
+    }
+    return DEFAULT_SCOPE;
+  }
+
+  function scopedKey(base) {
+    return base + ":" + activeAgentSlug();
+  }
+
+  function favKey() { return scopedKey(FAV_KEY); }
+  function buyerKey() { return scopedKey(BUYER_KEY); }
+  function alertKey() { return scopedKey(ALERT_KEY); }
+
   function favorites() {
-    var list = readJson(localStorage, FAV_KEY, []);
+    var list = readJson(localStorage, favKey(), []);
     return Array.isArray(list) ? list.map(String) : [];
   }
 
@@ -37,16 +102,16 @@
     if (!mls) return;
     var list = favorites().filter(function (id) { return id !== mls; });
     if (on) list.push(mls);
-    writeJson(localStorage, FAV_KEY, list);
+    writeJson(localStorage, favKey(), list);
   }
 
   function buyerRecord() {
-    var saved = readJson(localStorage, BUYER_KEY, null);
+    var saved = readJson(localStorage, buyerKey(), null);
     return saved && typeof saved === "object" ? saved : {};
   }
 
   function saveBuyer(record) {
-    writeJson(localStorage, BUYER_KEY, {
+    writeJson(localStorage, buyerKey(), {
       name: String(record.name || ""),
       email: String(record.email || ""),
       phone: String(record.phone || ""),
@@ -71,14 +136,14 @@
   }
 
   function alerted() {
-    var list = readJson(sessionStorage, ALERT_KEY, []);
+    var list = readJson(sessionStorage, alertKey(), []);
     return Array.isArray(list) ? list.map(String) : [];
   }
 
   function markAlerted(mls) {
     var list = alerted();
     if (list.indexOf(String(mls)) === -1) list.push(String(mls));
-    writeJson(sessionStorage, ALERT_KEY, list);
+    writeJson(sessionStorage, alertKey(), list);
   }
 
   function alreadyAlerted(mls) {
@@ -191,7 +256,7 @@
   }
 
   function clearAlerted(mls) {
-    writeJson(sessionStorage, ALERT_KEY, alerted().filter(function (id) { return id !== String(mls); }));
+    writeJson(sessionStorage, alertKey(), alerted().filter(function (id) { return id !== String(mls); }));
   }
 
   function syncRemoval(listing) {
@@ -305,12 +370,16 @@
     autoHeartFromUrl();
     setTimeout(autoHeartFromUrl, 400);
     setTimeout(autoHeartFromUrl, 1600);
+    window.addEventListener("enesma-lock", function () { paintAll(document); });
+    window.addEventListener("enesma-roster", function () { paintAll(document); });
   }
 
   window.ENESMA_FAV = {
     isHearted: isHearted,
     paintAll: paintAll,
-    autoHeartFromUrl: autoHeartFromUrl
+    autoHeartFromUrl: autoHeartFromUrl,
+    agentSlug: activeAgentSlug,
+    storageKey: favKey
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
