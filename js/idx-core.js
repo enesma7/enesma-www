@@ -88,20 +88,44 @@
     return slug;
   }
 
+  function lockedAgentFallback() {
+    var rec = lockedRecord();
+    if (!rec) return null;
+    var found = rec.slug ? findAgent(rec.slug) : null;
+    if (found) return found;
+    var clean = String(rec.cleanUrl || rec.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (clean && key === clean) return list[i];
+    }
+    if (!rec.slug && !clean) return null;
+    var slug = rec.slug || clean;
+    var name = String(rec.slug || "").split("-").filter(Boolean).map(function (part) {
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join(" ") || clean;
+    return {
+      id: rec.id || "",
+      slug: slug,
+      name: name,
+      email: "",
+      phone: "",
+      dre: "",
+      img: "",
+      role: ""
+    };
+  }
+
   function resolveAgent(options) {
     options = options || {};
+    if (lockedRecord()) {
+      var lockedAgent = lockedAgentFallback();
+      if (lockedAgent) rememberAgent(lockedAgent);
+      return lockedAgent;
+    }
     var slug = agentScope();
     var agent = slug ? findAgent(slug) : null;
-    if (!agent && lockedRecord()) {
-      var rec = lockedRecord();
-      var clean = String((rec && rec.cleanUrl) || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      var list = window.ENESMA_AGENTS || [];
-      for (var i = 0; i < list.length; i++) {
-        var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        if (clean && key === clean) { agent = list[i]; break; }
-      }
-    }
-    if (!agent && options.fallbackBroker && !lockedRecord()) agent = findAgent("enrique-esparza");
+    if (!agent && options.fallbackBroker) agent = findAgent("enrique-esparza");
     if (agent) rememberAgent(agent);
     return agent;
   }
@@ -964,7 +988,7 @@
     else run();
     setTimeout(function () {
       if (!done) { done = true; fn(); }
-    }, 6500);
+    }, 13000);
   }
 
   window.ENESMA_IDX = {
@@ -974,6 +998,7 @@
     params: params,
     agentScope: agentScope,
     lockedRecord: lockedRecord,
+    lockedAgentFallback: lockedAgentFallback,
     findAgent: findAgent,
     firstName: firstName,
     formatPhone: formatPhone,

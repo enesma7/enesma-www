@@ -619,7 +619,7 @@
 
   function loadJson(url, ms) {
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 6000) : 0;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 12000) : 0
     return fetch(url, {
       method: "GET",
       redirect: "follow",
@@ -637,7 +637,7 @@
 
   function postJson(url) {
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : 0;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : 0;
     return fetch(url, {
       method: "POST",
       redirect: "follow",
@@ -827,13 +827,13 @@
   }
 
   function loadLocal() {
-    return loadJson(root() + "data/roster.json", 6000).then(function (data) {
+    return loadJson(root() + "data/roster.json", 12000).then(function (data) {
       return publish(normalizeList(data));
     });
   }
 
   function loadRemote(url) {
-    return loadJson(url, 6000).catch(function (err) {
+    return loadJson(url, 12000).catch(function (err) {
       if (!isCors(err)) throw err;
       return postJson(url);
     }).then(function (data) {
@@ -855,7 +855,7 @@
     publish(cached.list);
   }
 
-  window.ENESMA_ROSTER_READY = loadJson(root() + "data/roster-feed.json", 6000).catch(function () {
+  window.ENESMA_ROSTER_READY = loadJson(root() + "data/roster-feed.json", 12000).catch(function () {
     return { feedUrl: "" };
   }).then(function (cfg) {
     setSlugs((cfg && cfg.staticSlugs) || []);
