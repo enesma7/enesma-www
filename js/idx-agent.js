@@ -265,8 +265,92 @@
     });
   }
 
+  function soldMls(item) {
+    return String((item && (item.mlsId || item.listingId)) || "").trim().toUpperCase();
+  }
+
+  function soldAddressKey(item) {
+    var street = String((item && (item.address || item.unparsedAddress || item.streetAddress)) || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\b(street|st|avenue|ave|boulevard|blvd|drive|dr|road|rd|court|ct|lane|ln|way|place|pl)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    var city = String((item && item.city) || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    var date = String((item && item.closeDate) || "").slice(0, 10);
+    var price = String(Math.round(Number(item && item.closePrice) || 0));
+    if (!street || !city || !date || price === "0") return "";
+    return street + "|" + city + "|" + date + "|" + price;
+  }
+
+  function soldRichness(item) {
+    if (!item) return 0;
+    var score = 0;
+    if (item.photo || ((item.photos || [])[0])) score += 4;
+    if (item.beds != null && item.beds !== "") score += 2;
+    if (item.baths != null && item.baths !== "") score += 2;
+    if (item.sqft) score += 1;
+    if (item.address) score += 1;
+    if (/^https:\/\//i.test(String(item.photo || (item.photos || [])[0] || ""))) score += 1;
+    return score;
+  }
+
+  function isLeaseSold(item) {
+    var kind = String((item && (item.propertyType || item.propertySubType)) || "").toLowerCase();
+    if (/lease|rental|rented/.test(kind)) return true;
+    var price = Number(item && item.closePrice);
+    return isFinite(price) && price > 0 && price < 20000;
+  }
+
+  function isJunkSold(item) {
+    var address = String((item && (item.address || item.unparsedAddress)) || "").trim();
+    var city = String((item && item.city) || "").trim();
+    var state = String((item && (item.state || item.stateOrProvince)) || "").trim().toUpperCase();
+    var blob = (address + " " + city + " " + state).toUpperCase();
+    if (/GREECE|ARGOSTOLI|ANTHOUSON|KEFALONIA/.test(blob)) return true;
+    if (state && state !== "CA" && state !== "CALIFORNIA") return true;
+    if (/^0+(\s+0+)*$/.test(address) || /000000/.test(address)) return true;
+    if (/^0\s+VACANT LAND$/i.test(address)) return true;
+    if (!address && !city) return true;
+    return false;
+  }
+
+  function soldPhoto(item) {
+    var photo = (item && (item.photo || ((item.photos || [])[0]))) || "";
+    return IDX.httpsUrl ? IDX.httpsUrl(photo) : photo;
+  }
+
+  function dedupeSold(list) {
+    var byMls = {};
+    var byAddr = {};
+    var out = [];
+    (list || []).forEach(function (item) {
+      if (!item || isLeaseSold(item) || isJunkSold(item)) return;
+      var mls = soldMls(item);
+      var addr = soldAddressKey(item);
+      var existing = (mls && byMls[mls]) || (addr && byAddr[addr]) || null;
+      if (existing) {
+        if (soldRichness(item) > soldRichness(existing)) {
+          var idx = out.indexOf(existing);
+          if (idx !== -1) out[idx] = item;
+          if (mls) byMls[mls] = item;
+          if (addr) byAddr[addr] = item;
+          var oldMls = soldMls(existing);
+          var oldAddr = soldAddressKey(existing);
+          if (oldMls) byMls[oldMls] = item;
+          if (oldAddr) byAddr[oldAddr] = item;
+        }
+        return;
+      }
+      out.push(item);
+      if (mls) byMls[mls] = item;
+      if (addr) byAddr[addr] = item;
+    });
+    return out;
+  }
+
   function soldCardHtml(listing, agent) {
-    var photo = listing.photo || ((listing.photos || [])[0]) || "";
+    var photo = soldPhoto(listing);
     var street = listing.address || "";
     var city = [listing.city, listing.state, listing.postalCode].filter(Boolean).join(", ");
     var when = soldWhen(listing.closeDate);
@@ -359,7 +443,7 @@
       if (id) seen[id] = true;
       soldState.listings.push(item);
     });
-    soldState.listings = sortSold(soldState.listings);
+    soldState.listings = sortSold(dedupeSold(soldState.listings));
     soldState.page = pack.page || page;
     soldState.total = pack.total != null ? Number(pack.total) : soldState.listings.length;
     soldState.hasMore = !!pack.hasMore;

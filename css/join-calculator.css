@@ -79,7 +79,7 @@
   outline: none;
   background: linear-gradient(#fbfbfb, #fbfbfb) padding-box, var(--gold) border-box;
   color: var(--blk);
-  font: 500 15px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font: 500 16px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 #join-calculator input:focus {

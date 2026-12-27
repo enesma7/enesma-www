@@ -85,11 +85,27 @@
     return name + " will respond as your buyer's representative and is not the listing agent unless named in the listing credit above.";
   }
 
+  function listingEmail(agent) {
+    if (agent && agent.email) return agent.email;
+    return (IDX.cfg && IDX.cfg.accuracyEmail) || "info@enesmarealty.com";
+  }
+
   function agentCard(agent) {
-    if (!agent) return "";
+    if (!agent) {
+      return (
+        '<div class="idx-agent-card">' +
+          "<div>" +
+            "<b>ENESMA Realty</b>" +
+            '<div><a href="mailto:info@enesmarealty.com">info@enesmarealty.com</a></div>' +
+            '<div><a href="tel:+19095660505">909.566.0505</a></div>' +
+          "</div>" +
+        "</div>"
+      );
+    }
     var src = photoSrc(agent);
     var phone = agent.phone ? IDX.formatPhone(agent.phone) : "";
     var tel = agent.phone ? IDX.telHref(agent.phone) : "";
+    var email = listingEmail(agent);
     return (
       '<div class="idx-agent-card">' +
         (src ? '<img src="' + IDX.esc(src) + '" alt="">' : "") +
@@ -97,10 +113,41 @@
           "<b>" + IDX.esc(agent.name) + "</b>" +
           (agent.dre ? "<div>DRE# " + IDX.esc(agent.dre) + "</div>" : "") +
           (phone ? '<div><a href="' + IDX.esc(tel) + '">' + IDX.esc(phone) + "</a></div>" : "") +
-          (agent.email ? '<div><a href="mailto:' + IDX.esc(agent.email) + '">' + IDX.esc(agent.email) + "</a></div>" : "") +
+          (email ? '<div><a href="mailto:' + IDX.esc(email) + '">' + IDX.esc(email) + "</a></div>" : "") +
         "</div>" +
       "</div>"
     );
+  }
+
+  function keyFact(label, value) {
+    if (value == null || value === "" || value === "—") return "";
+    return "<div><span>" + label + "</span>" + IDX.esc(value) + "</div>";
+  }
+
+  function setMeta(listing) {
+    var address = IDX.displayAddress(listing);
+    var title = address + " · ENESMA Realty";
+    document.title = title;
+    var desc = address + " listed at " + IDX.money(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice) + ". Contact ENESMA Realty at info@enesmarealty.com.";
+    function upsert(selector, attr, value) {
+      var node = document.querySelector(selector);
+      if (!node) {
+        node = document.createElement(selector.indexOf("link") === 0 ? "link" : "meta");
+        if (selector.indexOf("canonical") !== -1) node.setAttribute("rel", "canonical");
+        else if (selector.indexOf("property=") !== -1) node.setAttribute("property", selector.split('"')[1]);
+        else if (selector.indexOf("name=") !== -1) node.setAttribute("name", selector.split('"')[1]);
+        document.head.appendChild(node);
+      }
+      node.setAttribute(attr, value);
+    }
+    upsert('meta[name="description"]', "content", desc);
+    var canon = "https://www.enesmarealty.com/homes/listing/?mls=" + encodeURIComponent(listing.listingId || listing.listingKey || "");
+    upsert('link[rel="canonical"]', "href", canon);
+    upsert('meta[property="og:title"]', "content", title);
+    upsert('meta[property="og:description"]', "content", desc);
+    upsert('meta[property="og:url"]', "content", canon);
+    var photo = (IDX.photosOf(listing) || [])[0];
+    if (photo) upsert('meta[property="og:image"]', "content", photo);
   }
 
   function render(pack, agent) {
@@ -111,9 +158,12 @@
       IDX.placeDisclaimer(pack);
       return;
     }
-    document.title = IDX.displayAddress(listing) + " · ENESMA Realty";
+    setMeta(listing);
+    var sold = IDX.statusKey(listing) === "sold";
     var first = IDX.firstName(agent) || "ENESMA";
     var remarks = listing.publicRemarks || "";
+    var beds = listing.bedroomsTotal;
+    var baths = listing.bathroomsTotalDecimal != null ? listing.bathroomsTotalDecimal : listing.bathroomsTotalInteger;
     host.innerHTML =
       '<div class="idx-detail-wrap">' +
         gallery(listing) +
@@ -137,26 +187,26 @@
               "</div>" +
             "</div>" +
             '<div class="idx-keys">' +
-              "<div><span>Beds</span>" + IDX.esc(listing.bedroomsTotal) + "</div>" +
-              "<div><span>Baths</span>" + IDX.esc(listing.bathroomsTotalDecimal || listing.bathroomsTotalInteger) + "</div>" +
-              "<div><span>Sq Ft</span>" + IDX.esc(listing.livingArea ? Number(listing.livingArea).toLocaleString("en-US") : "—") + "</div>" +
-              "<div><span>Lot</span>" + IDX.esc(listing.lotSizeSquareFeet ? Number(listing.lotSizeSquareFeet).toLocaleString("en-US") + " sqft" : (listing.lotSizeAcres ? listing.lotSizeAcres + " acres" : "—")) + "</div>" +
-              "<div><span>Year built</span>" + IDX.esc(listing.yearBuilt || "—") + "</div>" +
-              "<div><span>Type</span>" + IDX.esc(listing.propertySubType || listing.propertyType || "—") + "</div>" +
-              "<div><span>Days on market</span>" + IDX.esc(listing.daysOnMarket != null ? listing.daysOnMarket : "—") + "</div>" +
+              keyFact("Beds", beds) +
+              keyFact("Baths", baths) +
+              keyFact("Sq Ft", listing.livingArea ? Number(listing.livingArea).toLocaleString("en-US") : "") +
+              keyFact("Lot", listing.lotSizeSquareFeet ? Number(listing.lotSizeSquareFeet).toLocaleString("en-US") + " sqft" : (listing.lotSizeAcres ? listing.lotSizeAcres + " acres" : "")) +
+              keyFact("Year built", listing.yearBuilt || "") +
+              keyFact("Type", listing.propertySubType || listing.propertyType || "") +
+              keyFact("Days on market", listing.daysOnMarket != null ? listing.daysOnMarket : "") +
             "</div>" +
             '<div class="idx-mini-map" id="idx-detail-map"></div>' +
           "</div>" +
           '<aside class="idx-side">' +
-            "<h2>Schedule a Tour or Ask " + IDX.esc(agent && agent.name ? agent.name : "ENESMA Realty") + "</h2>" +
+            "<h2>" + (sold ? "Ask About Similar Homes with " : "Schedule a Tour or Ask ") + IDX.esc(agent && agent.name ? agent.name : "ENESMA Realty") + "</h2>" +
             agentCard(agent) +
-            '<p class="idx-form-note" id="idx-responder">' + IDX.esc(responderCopy(agent)) + "</p>" +
+            '<p class="idx-form-note" id="idx-responder">' + IDX.esc(sold ? ((agent && agent.name ? agent.name : "ENESMA Realty") + " can share similar homes that are currently available.") : responderCopy(agent)) + "</p>" +
             '<form class="idx-form" id="idx-lead-form">' +
               '<label class="hp" aria-hidden="true">Website<input id="lead-website" name="website" tabindex="-1" autocomplete="off"></label>' +
               '<label for="lead-name">Full name</label><input id="lead-name" name="name" required autocomplete="name">' +
               '<label for="lead-phone">Phone</label><input id="lead-phone" name="phone" required autocomplete="tel">' +
               '<label for="lead-email">Email</label><input id="lead-email" name="email" type="email" required autocomplete="email">' +
-              '<label for="lead-time">Preferred time</label><input id="lead-time" name="preferredTime">' +
+              (sold ? "" : '<label for="lead-time">Preferred time</label><input id="lead-time" name="preferredTime">') +
               '<label for="lead-msg">Message</label><textarea id="lead-msg" name="message"></textarea>' +
               '<label><input id="lead-consent" type="checkbox" required> I agree to be contacted by ENESMA Realty about my inquiry.</label>' +
               '<button class="idx-go" type="submit">Send to ' + IDX.esc(first) + "</button>" +
@@ -212,7 +262,7 @@
         leadPhone: phone,
         message: $("lead-msg").value.trim(),
         preferredTime: ($("lead-time") && $("lead-time").value.trim()) || "",
-        inquiryType: "tour_request",
+        inquiryType: IDX.statusKey(listing) === "sold" ? "similar_homes" : "tour_request",
         property: {
           mlsId: listing.listingId,
           address: IDX.displayAddress(listing),
@@ -240,7 +290,11 @@
   function start() {
     var mls = IDX.params().get("mls") || "";
     IDX.whenRoster(function () {
-      var agent = IDX.resolveAgent({ fallbackBroker: true });
+      var params = IDX.params();
+      var requested = String(params.get("agent") || params.get("a") || "").trim().toLowerCase();
+      var agent = requested ? IDX.findAgent(requested) : IDX.resolveAgent({ fallbackBroker: true });
+      if (agent) IDX.rememberAgent(agent);
+      else agent = IDX.resolveAgent({ fallbackBroker: !requested });
       IDX.listingByMls(mls).then(function (pack) {
         render(pack, agent);
       }).catch(function () {

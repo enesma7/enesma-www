@@ -3,9 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preload" as="video" href="../assets/promo/enesma-platform.mp4?v=2" type="video/mp4" fetchpriority="high">
-  <link rel="preload" as="script" href="../js/agents.js?v=21">
-  <link rel="preload" as="script" href="../js/site.js?v=16">
+  <link rel="preload" as="script" href="../js/agents.js?v=22">
+  <link rel="preload" as="script" href="../js/site.js?v=17">
   <style>
     html, body { margin: 0; background: #fbfbfb; color: #000007; font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; }
     body { padding-top: 65px; }
@@ -16,8 +15,9 @@
     .promo-bleed { margin: 0; background: #000007; }
     .promo-bleed video { display: block; width: 100%; height: auto; background: #000007; }
   </style>
-  <link rel="stylesheet" href="../css/site.css?v=17">
-  <link rel="stylesheet" href="../css/join-calculator.css?v=2">
+  <link rel="stylesheet" href="../css/site.css?v=18">
+  <link rel="stylesheet" href="../css/idx.css?v=14">
+  <link rel="stylesheet" href="../css/join-calculator.css?v=3">
   <title>Join Our Team · ENESMA Realty</title>
   <meta name="description" content="ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business.">
   <meta name="theme-color" content="#000007">
@@ -29,6 +29,10 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.enesmarealty.com/join/">
   <meta property="og:image" content="https://www.enesmarealty.com/assets/scenic-socal.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Join Our Team · ENESMA Realty">
+  <meta name="twitter:description" content="ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business.">
+  <meta name="twitter:image" content="https://www.enesmarealty.com/assets/scenic-socal.jpg">
 </head>
 <body data-page="join" data-root="../">
   <a class="skip" href="#main">Skip to content</a>
@@ -43,13 +47,13 @@
 </noscript>
   <main id="main">
     <section class="page-hero">
-      <p class="kicker">SOUTHERN CALIFORNIA</p>
+      <p class="kicker">PRODUCING AGENTS</p>
       <h1>Join Our Team</h1>
       <div class="gold-rule" aria-hidden="true"></div>
       <div class="red-fade" aria-hidden="true"></div>
     </section>
     <figure class="promo promo-bleed">
-      <video id="join-promo" controls autoplay muted loop playsinline webkit-playsinline preload="auto" fetchpriority="high" data-autoplay src="../assets/promo/enesma-platform.mp4?v=2" width="1280" height="720" aria-label="The ENESMA Platform">
+      <video id="join-promo" controls autoplay muted loop playsinline webkit-playsinline preload="none" poster="../assets/promo/enesma-platform.jpg" data-autoplay src="../assets/promo/enesma-platform.mp4?v=2" width="1280" height="720" aria-label="The ENESMA Platform">
         <a href="../assets/promo/enesma-platform.mp4?v=2">Watch the ENESMA Platform Video</a>
       </video>
       <script>
@@ -71,8 +75,9 @@
         </div>
         <div class="copy">
           <p>ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business. You keep the relationship with your clients. We bring the brand, the tools, and a broker who follows up personally.</p>
-          <p>ENESMA split: Up to 95/5. Up to 95% to you · Negotiable.</p>
-          <p>If you are ready to grow production in Southern California, we would like to meet you.</p>
+          <p>ENESMA split: up to 95/5, negotiable. $0 monthly fees. $0 franchise fees. $200 compliance fee per deal. The annual cap is $10,000.</p>
+          <p>Refer a producing agent and earn up to a $1,500 permanent annual cap reduction per producing agent referred, against the $10,000 annual cap. Production requirements apply.</p>
+          <p>If you are ready to grow production, we would like to meet you.</p>
         </div>
         <div id="join-calculator" aria-labelledby="join-calculator-title">
           <div class="wrap">
@@ -96,9 +101,10 @@
       </div>
     </section>
   </main>
+  <div id="idx-page-disclaimer" class="idx-page-disclaimer"></div>
   <div id="site-footer"></div>
-  <script src="../js/agents.js?v=21"></script>
-  <script src="../js/site.js?v=16"></script>
+  <script src="../js/agents.js?v=22"></script>
+  <script src="../js/site.js?v=17"></script>
   <script src="../js/join-calculator.js?v=6"></script>
 </body>
 </html>
