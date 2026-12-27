@@ -76,9 +76,11 @@
       var lng = Number(listing.longitude);
       if (!isFinite(lat) || !isFinite(lng)) return;
       var mk = L.marker([lat, lng]).addTo(m);
+      var credit = IDX.attributionLabel ? IDX.attributionLabel(listing) : "";
       mk.bindPopup(
         "<b>" + IDX.esc(IDX.money(listing.listPrice)) + "</b><br>" +
         IDX.esc(IDX.displayAddress(listing)) + "<br>" +
+        (credit ? '<span class="idx-attr-line">Listed by ' + IDX.esc(credit) + "</span><br>" : "") +
         '<a href="' + IDX.esc(IDX.listingHref(listing)) + '">View listing</a>'
       );
       markers.push(mk);

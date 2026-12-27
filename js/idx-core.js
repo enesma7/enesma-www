@@ -349,6 +349,10 @@
     }
   }
 
+  function listingAgentName(listing) {
+    return String((listing && (listing.listAgentFullName || listing.listingAgent)) || "").trim();
+  }
+
   function listingOfficeName(listing) {
     return String((listing && (listing.listOfficeName || listing.listingOffice)) || "").trim();
   }
@@ -357,12 +361,20 @@
     return String(text || "").replace(/\b0*2452262\b/g, "").replace(/\s{2,}/g, " ").trim();
   }
 
-  function attributionHtml(listing) {
+  function attributionLabel(listing) {
     var office = stripOfficeDre(listingOfficeName(listing));
-    if (!office) return "";
+    if (isInHouseListing(listing)) {
+      return stripOfficeDre(listingAgentName(listing)) || office;
+    }
+    return office;
+  }
+
+  function attributionHtml(listing) {
+    var label = attributionLabel(listing);
+    if (!label) return "";
     return (
       '<div class="idx-attr">' +
-        '<div class="idx-attr-line">Listed by ' + esc(office) + "</div>" +
+        '<div class="idx-attr-line">Listed by ' + esc(label) + "</div>" +
       "</div>"
     );
   }
@@ -1001,6 +1013,7 @@
     listingHref: listingHref,
     searchHref: searchHref,
     formatWhen: formatWhen,
+    attributionLabel: attributionLabel,
     attributionHtml: attributionHtml,
     detailAttributionHtml: detailAttributionHtml,
     disclaimerHtml: disclaimerHtml,
