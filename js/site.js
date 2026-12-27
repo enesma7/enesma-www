@@ -403,12 +403,14 @@
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
-    v.preload = "auto";
+    if (!v.getAttribute("poster")) v.setAttribute("poster", url("assets/hero/hero-01-poster.webp"));
+    if (v.preload !== "auto") {
+      v.preload = "none";
+      v.setAttribute("preload", "none");
+    }
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    v.setAttribute("preload", "auto");
-    v.removeAttribute("poster");
   }
 
   function watchGesture(v) {
@@ -583,6 +585,8 @@
         v.muted = true;
         v.defaultMuted = true;
       }
+      v.preload = "auto";
+      v.setAttribute("preload", "auto");
       var result = v.play();
       if (result && result.then) {
         result.then(function () {}).catch(function (err) {
@@ -679,6 +683,8 @@
     function play(v) {
       if (!v || box.classList.contains("off")) return;
       prepHeroVideo(v);
+      v.preload = "auto";
+      v.setAttribute("preload", "auto");
       v.autoplay = true;
       var wasLoop = v.loop || v.hasAttribute("loop");
       v.loop = false;
@@ -773,8 +779,10 @@
         });
       })(slots[i]);
     }
-    if (!slots[1].getAttribute("src")) arm(slots[1], clips[clipAt[1]]);
-    else {
+    slots[0].addEventListener("playing", function () {
+      if (!slots[1].getAttribute("src")) arm(slots[1], clips[clipAt[1]]);
+    }, { once: true });
+    if (slots[1].getAttribute("src")) {
       (function (el) {
         function park() {
           if (el.classList.contains("over")) return;
@@ -927,16 +935,7 @@
     // The header and footer paint at once from whatever roster is on hand.
     // The Agents menu is refreshed when the roster (cache, local or live) arrives.
     whenDomReady(boot);
-    // Hero and promo video binding runs exactly as before: after the roster chain settles.
-    var mediaDone = false;
-    function media() {
-      if (mediaDone) return;
-      mediaDone = true;
-      whenDomReady(function () { bindHero(); bindPromo(); });
-    }
-    var ready = window.ENESMA_ROSTER_READY;
-    if (ready && ready.then) ready.then(media, media);
-    else media();
+    whenDomReady(function () { bindHero(); bindPromo(); });
   }
 
   maybePlayIntro();

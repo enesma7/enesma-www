@@ -551,6 +551,36 @@ async function agentListings(url, env, origin) {
    are excluded. Each deal counts once (ListingKey / ListingId) for volume and deals;
    sides counts a dual (both sides) deal as 2. Edge-cached for 6 hours. */
 const PRODUCTION_TTL = 6 * 60 * 60;
+const ROSTER_FEED = "https://script.google.com/macros/s/AKfycbzYtmzYv74D0yi0sVy-_JaLDYlNLSU795sqhREsqbGYYU1BEDR5KDAB7Du9Mm0Gp4ba/exec?action=publicAgents";
+const ROSTER_TTL = 5 * 60;
+
+async function publicRoster(origin) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request("https://enesma-idx.enesma.workers.dev/roster", { method: "GET" });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const headers = new Headers(hit.headers);
+      Object.entries(corsHeaders(origin)).forEach(([key, value]) => headers.set(key, value));
+      headers.set("X-Cache", "HIT");
+      return new Response(hit.body, { status: hit.status, headers });
+    }
+  }
+  const upstream = await fetch(ROSTER_FEED, { redirect: "follow" });
+  const body = await upstream.text();
+  const ok = upstream.ok && body;
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": ok ? "public, max-age=" + ROSTER_TTL : "no-store",
+    "X-Cache": "MISS",
+    ...corsHeaders(origin)
+  };
+  const response = new Response(body || JSON.stringify({ ok: false }), { status: ok ? 200 : 502, headers });
+  if (cache && ok) {
+    try { await cache.put(cacheKey, response.clone()); } catch (e) {}
+  }
+  return response;
+}
 function productionWindowStart(now) {
   // Use the Pacific calendar date so the window matches the brokerage's day.
   const pt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
@@ -667,6 +697,10 @@ export default {
     if (url.pathname === "/agent-production") {
       if (request.method !== "GET") return json({ error: "method" }, origin, 405);
       return agentProduction(request, url, env, origin);
+    }
+    if (url.pathname === "/roster") {
+      if (request.method !== "GET") return json({ error: "method" }, origin, 405);
+      return publicRoster(origin);
     }
     if (url.pathname === "/agent-sold") {
       if (request.method !== "GET") return json({ error: "method" }, origin, 405);
