@@ -276,9 +276,12 @@
     var street = listing.address || "";
     var city = [listing.city, listing.state, listing.postalCode].filter(Boolean).join(", ");
     var when = soldWhen(listing.closeDate);
+    var soldMls = listing.mlsId || listing.listingId || "";
+    var soldUrl = soldHref(listing, agent);
     return (
       '<article class="idx-card idx-card-sold idx-card-compact">' +
-        '<a class="idx-card-link" href="' + IDX.esc(soldHref(listing, agent)) + '">' +
+        '<button type="button" class="idx-heart" data-fav-heart data-mls="' + IDX.esc(soldMls) + '" data-address="' + IDX.esc(street + (city ? ", " + city : "")) + '" data-price="' + IDX.esc(listing.closePrice != null ? listing.closePrice : "") + '" data-url="' + IDX.esc(soldUrl) + '" aria-pressed="false" aria-label="Save Favorite"></button>' +
+        '<a class="idx-card-link" href="' + IDX.esc(soldUrl) + '">' +
           '<div class="idx-ph">' +
             (photo ? '<img src="' + IDX.esc(photo) + '" alt="" loading="lazy" decoding="async">' : "") +
             '<span class="idx-pill idx-pill-sold-gold">SOLD</span>' +

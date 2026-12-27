@@ -123,7 +123,10 @@
             "<h1>" + IDX.esc(IDX.streetLine(listing)) + "</h1>" +
             "<p>" + IDX.esc(IDX.cityLine(listing)) + " · MLS# " + IDX.esc(listing.listingId) + "</p>" +
           "</div>" +
-          '<div class="idx-detail-price">' + IDX.esc(IDX.money(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice)) + "</div>" +
+          '<div class="idx-detail-price-wrap">' +
+            '<button type="button" class="idx-heart idx-heart-detail" data-fav-heart data-mls="' + IDX.esc(listing.listingId || listing.listingKey || "") + '" data-address="' + IDX.esc(IDX.displayAddress(listing)) + '" data-price="' + IDX.esc(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice) + '" data-url="' + IDX.esc(window.location.href) + '" aria-pressed="false" aria-label="Save Favorite"></button>' +
+            '<div class="idx-detail-price">' + IDX.esc(IDX.money(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice)) + "</div>" +
+          "</div>" +
         "</div>" +
         IDX.detailAttributionHtml(listing) +
         '<div class="idx-detail-grid">' +
@@ -177,6 +180,8 @@
       L.marker([listing.latitude, listing.longitude]).addTo(map);
     }
     bindLead(listing, agent);
+    if (window.ENESMA_FAV && window.ENESMA_FAV.paintAll) window.ENESMA_FAV.paintAll(host);
+    if (window.ENESMA_FAV && window.ENESMA_FAV.autoHeartFromUrl) window.ENESMA_FAV.autoHeartFromUrl();
     IDX.placeDisclaimer(pack);
   }
 

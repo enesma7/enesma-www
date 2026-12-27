@@ -331,7 +331,10 @@ async function lead(request, env) {
   const agentId = clip(b.agentId, 40);
   if (!agentSlug && !agentId && b.office !== true) return leadJson({ ok: false, error: "agent-required" }, origin, 400);
 
-  const name = clip(b.name || b.leadName, 100);
+  const favorite = clip(b.type || b.inquiryType || b.kind, 30).toLowerCase() === "listing_favorite";
+  const buyerId = clip(b.buyerId || b.buyer, 80);
+  const alertId = clip(b.alertId || b.alert, 80);
+  const name = clip(b.name || b.leadName, 100) || (favorite ? "Listing Favorite" : "");
   const firstName = clip(b.firstName, 50), lastName = clip(b.lastName, 50);
   if (!name && !firstName && !lastName) return leadJson({ ok: false, error: "name-required" }, origin, 400);
   const phoneIn = b.phone || b.leadPhone;
@@ -339,7 +342,7 @@ async function lead(request, env) {
   if (phoneIn && !phone) return leadJson({ ok: false, error: "phone-invalid" }, origin, 400);
   const email = clip(b.email || b.leadEmail, 120).toLowerCase();
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return leadJson({ ok: false, error: "email-invalid" }, origin, 400);
-  if (!phone && !email) return leadJson({ ok: false, error: "contact-required" }, origin, 400);
+  if (!phone && !email && !(favorite && (buyerId || alertId))) return leadJson({ ok: false, error: "contact-required" }, origin, 400);
   // Accept explicit consent, or an omitted consent (the live agent-site form requires the
   // consent checkbox before it submits). Reject only an explicit consent: false.
   if (b.consent === false || b.consent === "false") {
@@ -348,10 +351,19 @@ async function lead(request, env) {
 
   const L = b.listing && typeof b.listing === "object" ? b.listing
     : (b.property && typeof b.property === "object" ? b.property : {});
-  const kindMap = { tour_request: "tour", property_question: "question", agent_contact: "contact" };
-  const kindIn = clip(b.kind || b.inquiryType || "question", 30).toLowerCase();
+  const kindMap = { tour_request: "tour", property_question: "question", agent_contact: "contact", listing_favorite: "listing_favorite" };
+  const kindIn = clip(b.kind || b.type || b.inquiryType || "question", 30).toLowerCase();
   const kind = kindMap[kindIn] || kindIn;
   let message = clip(b.message, 2000);
+  if (favorite) {
+    message = clip([
+      "Listing Favorite",
+      buyerId ? "Buyer: " + buyerId : "",
+      alertId ? "Alert: " + alertId : "",
+      b.mlsId ? "MLS#: " + clip(b.mlsId, 30) : "",
+      b.listingUrl ? clip(b.listingUrl, 300) : ""
+    ].filter(Boolean).join("\n"), 2000);
+  }
   const preferredTime = clip(b.preferredTime, 120);
   if (preferredTime) message = clip((message ? message + "\n" : "") + "Preferred time: " + preferredTime, 2200);
   const payload = {
@@ -366,9 +378,9 @@ async function lead(request, env) {
     pageUrl: clip(b.pageUrl || b.sourceUrl, 300),
     consent: true,
     listing: {
-      mls: clip(L.mls || L.mlsId || b.mls, 30),
-      address: clip([L.address, L.city && !String(L.address || "").includes(L.city) ? L.city : "", L.postalCode && !String(L.address || "").includes(L.postalCode) ? L.postalCode : ""].filter(Boolean).join(", "), 200),
-      price: clip(L.price != null && L.price !== "" ? L.price : L.listPrice, 30),
+      mls: clip(L.mls || L.mlsId || b.mls || b.mlsId, 30),
+      address: clip(b.address || [L.address, L.city && !String(L.address || "").includes(L.city) ? L.city : "", L.postalCode && !String(L.address || "").includes(L.postalCode) ? L.postalCode : ""].filter(Boolean).join(", "), 200),
+      price: clip(b.price != null && b.price !== "" ? b.price : (L.price != null && L.price !== "" ? L.price : L.listPrice), 30),
       status: clip(L.status, 40),
       listAgent: clip(L.listAgent || L.listingAgent, 80),
       listAgentDre: clip(L.listAgentDre || L.listingAgentDre, 20),

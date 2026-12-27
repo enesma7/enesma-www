@@ -464,8 +464,10 @@
     var baths = listing.bathroomsTotalDecimal != null ? listing.bathroomsTotalDecimal : listing.bathroomsTotalInteger;
     var sqft = listing.livingArea;
     var compact = !!opts.compact;
+    var mls = (listing && (listing.listingId || listing.listingKey)) || "";
     return (
       '<article class="idx-card' + (compact ? " idx-card-compact" : "") + '">' +
+        '<button type="button" class="idx-heart" data-fav-heart data-mls="' + esc(mls) + '" data-address="' + esc(displayAddress(listing)) + '" data-price="' + esc(listing.listPrice != null ? listing.listPrice : "") + '" data-url="' + esc(href) + '" aria-pressed="false" aria-label="Save Favorite"></button>' +
         '<a class="idx-card-link" href="' + esc(href) + '">' +
           '<div class="idx-ph">' +
             (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : "") +
