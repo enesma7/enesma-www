@@ -5,10 +5,18 @@
 
   function $(id) { return document.getElementById(id); }
 
+  function detailHeartHtml(listing) {
+    var price = IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice;
+    return (
+      '<button type="button" class="idx-heart idx-heart-detail" data-fav-heart data-mls="' + IDX.esc(listing.listingId || listing.listingKey || "") + '" data-address="' + IDX.esc(IDX.displayAddress(listing)) + '" data-price="' + IDX.esc(price != null ? price : "") + '" data-url="' + IDX.esc(window.location.href) + '" aria-pressed="false" aria-label="Save Favorite"></button>'
+    );
+  }
+
   function gallery(listing) {
     var photos = IDX.photosOf(listing);
+    var heart = detailHeartHtml(listing);
     if (!photos.length) {
-      return '<div class="idx-gallery idx-gallery-single"><div class="idx-slide-stage"><div class="idx-slide-empty"></div></div></div>';
+      return '<div class="idx-gallery idx-gallery-single"><div class="idx-slide-stage"><div class="idx-slide-empty"></div>' + heart + "</div></div>";
     }
     var slides = photos.map(function (src, i) {
       return '<div class="idx-slide' + (i === 0 ? " on" : "") + '" data-slide="' + i + '">' +
@@ -20,6 +28,7 @@
       '<div class="idx-gallery idx-gallery-single" data-gallery>' +
         '<div class="idx-slide-stage">' +
           slides +
+          heart +
           (many ? '<button type="button" class="idx-slide-btn idx-slide-prev" aria-label="Previous photo">‹</button>' : "") +
           (many ? '<button type="button" class="idx-slide-btn idx-slide-next" aria-label="Next photo">›</button>' : "") +
           (many ? '<div class="idx-slide-count" data-slide-count>1 / ' + photos.length + "</div>" : "") +
@@ -123,10 +132,7 @@
             "<h1>" + IDX.esc(IDX.streetLine(listing)) + "</h1>" +
             "<p>" + IDX.esc(IDX.cityLine(listing)) + " · MLS# " + IDX.esc(listing.listingId) + "</p>" +
           "</div>" +
-          '<div class="idx-detail-price-wrap">' +
-            '<button type="button" class="idx-heart idx-heart-detail" data-fav-heart data-mls="' + IDX.esc(listing.listingId || listing.listingKey || "") + '" data-address="' + IDX.esc(IDX.displayAddress(listing)) + '" data-price="' + IDX.esc(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice) + '" data-url="' + IDX.esc(window.location.href) + '" aria-pressed="false" aria-label="Save Favorite"></button>' +
-            '<div class="idx-detail-price">' + IDX.esc(IDX.money(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice)) + "</div>" +
-          "</div>" +
+          '<div class="idx-detail-price">' + IDX.esc(IDX.money(IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice)) + "</div>" +
         "</div>" +
         IDX.detailAttributionHtml(listing) +
         '<div class="idx-detail-grid">' +

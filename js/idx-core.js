@@ -349,18 +349,8 @@
     }
   }
 
-  function listingAgentName(listing) {
-    return String((listing && (listing.listAgentFullName || listing.listingAgent)) || "").trim();
-  }
-
   function listingOfficeName(listing) {
     return String((listing && (listing.listOfficeName || listing.listingOffice)) || "").trim();
-  }
-
-  function listingContactInfo(listing) {
-    var info = String((listing && (listing.idxContactInfo || listing.IDXContactInfo)) || "").trim();
-    if (info) return info;
-    return String((listing && listing.listOfficePhone) || "").trim();
   }
 
   function stripOfficeDre(text) {
@@ -368,33 +358,17 @@
   }
 
   function attributionHtml(listing) {
-    var agent = stripOfficeDre(listingAgentName(listing));
     var office = stripOfficeDre(listingOfficeName(listing));
-    var label = isInHouseListing(listing) ? (agent || office) : (office || agent);
-    if (!label) return "";
+    if (!office) return "";
     return (
       '<div class="idx-attr">' +
-        '<div class="idx-attr-line">Listed by ' + esc(label) + "</div>" +
+        '<div class="idx-attr-line">Listed by ' + esc(office) + "</div>" +
       "</div>"
     );
   }
 
   function detailAttributionHtml(listing) {
-    var agent = stripOfficeDre(listingAgentName(listing));
-    var office = stripOfficeDre(listingOfficeName(listing));
-    var contact = stripOfficeDre(listingContactInfo(listing));
-    var lines = [];
-    if (agent) lines.push('<div class="idx-attr-line">Listed by ' + esc(agent) + "</div>");
-    else if (office) lines.push('<div class="idx-attr-line">Listed by ' + esc(office) + "</div>");
-    if (office && agent) lines.push('<div class="idx-attr-line">' + esc(office) + "</div>");
-    if (contact && contact !== office && contact !== agent) {
-      lines.push('<div class="idx-attr-line">' + esc(contact) + "</div>");
-    }
-    if (!isInHouseListing(listing)) {
-      lines.push('<div class="idx-attr-line">Advertised by ENESMA Realty</div>');
-    }
-    if (!lines.length) return "";
-    return '<div class="idx-attr">' + lines.join("") + "</div>";
+    return attributionHtml(listing);
   }
 
   function disclaimerHtml(meta) {
