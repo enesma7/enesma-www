@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=18`. `site.js` is `?v=18`. `agents.js` is `?v=22`. IDX assets use `css/idx.css?v=14` and `js/idx-core.js?v=17`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=19`. `site.js` is `?v=19`. `agents.js` is `?v=22`. IDX assets use `css/idx.css?v=14` and `js/idx-core.js?v=17`.
 
 ## Pages
 
@@ -28,7 +28,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 | `/join/` | Join the team. The earnings calculator sits under the copy, with Join Today above and below |
 | `/contact/` | Office line (909) 566-0505 and info@enesmarealty.com |
 
-Shared header and footer live in `js/site.js`. The header is a fixed black bar that stays at the top of the viewport. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `info@enesmarealty.com`. Office phone `(909) 566-0505` is the footer, the Contact page, and the no-JavaScript office line. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries DRE# 02452262 and the Equal Housing mark. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
+Shared header and footer live in `js/site.js`. The header is a fixed black bar that stays at the top of the viewport. Agents opens a menu of the people in `js/agents.js`. Office email on the brokerage footer and Contact page is `info@enesmarealty.com`. Office phone `(909) 566-0505` is the brokerage footer, the Contact page, and the no-JavaScript office line on brokerage pages. Agent websites keep the logo, tagline, Equal Housing mark, `DRE# 02452262`, and copyright, and they omit the Explore, Company, and Contact footer columns. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries DRE# 02452262 and the Equal Housing mark. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
 
 ## Adding an agent
 

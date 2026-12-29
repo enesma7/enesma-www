@@ -933,6 +933,20 @@ body[data-page="404"] #main { min-height: 62vh; }
   font-size: 13px;
   color: rgba(251, 251, 251, 0.55);
 }
+.site-footer-agent .foot,
+.site-footer-agent .foot.foot-agent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+}
+.site-footer-agent .tag {
+  margin-left: auto;
+  margin-right: auto;
+}
+.site-footer-agent .eho { justify-content: center; }
+.site-footer-agent .legal { text-align: center; }
 
 .noscript-nav, .noscript-foot {
   background: var(--black);
@@ -953,6 +967,11 @@ body[data-page="404"] #main { min-height: 62vh; }
   .roster { grid-template-columns: 1fr 1fr; gap: 22px; }
   .roster-tools { grid-template-columns: 1fr 220px; align-items: end; }
   .foot { grid-template-columns: 1.35fr 0.8fr 0.8fr 1.15fr; align-items: start; }
+  .site-footer-agent .foot,
+  .site-footer-agent .foot.foot-agent {
+    display: flex;
+    grid-template-columns: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

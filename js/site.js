@@ -77,20 +77,64 @@
     );
   }
 
+  function pagePath() {
+    var path = location.pathname || "";
+    var marker = "/enesma-www/";
+    var at = path.indexOf(marker);
+    if (at !== -1) return path.slice(at + marker.length - 1);
+    return path;
+  }
+
+  function queryAgentSlug() {
+    var value = "";
+    try {
+      var params = new URLSearchParams(location.search);
+      value = params.get("a") || params.get("agent") || "";
+    } catch (e) { value = ""; }
+    value = String(value).trim().toLowerCase();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return "";
+    return value;
+  }
+
+  function isAgentWebsite() {
+    var body = document.body;
+    if (!body) return false;
+    if (body.getAttribute("data-agent") || body.getAttribute("data-idx-agent")) return true;
+    var path = pagePath();
+    if (/\/agents\/profile\/?$/i.test(path) && queryAgentSlug()) return true;
+    return false;
+  }
+
+  function footerBrandHtml() {
+    return (
+      '<div class="foot-brand">' +
+        '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
+          '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
+        "</a>" +
+        '<p class="tag">Underpromise &amp; Overdeliver</p>' +
+        '<div class="eho">' +
+          '<img src="' + url("assets/eho-white.png") + '" alt="Equal Housing Opportunity" width="421" height="446">' +
+          "<span>DRE# 02452262</span>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
   function footerHtml() {
+    if (isAgentWebsite()) {
+      return (
+        '<footer class="site-footer site-footer-agent">' +
+          '<div class="foot foot-agent">' +
+            footerBrandHtml() +
+          "</div>" +
+          '<p class="legal">© 2026 ENESMA Realty. All rights reserved.</p>' +
+        "</footer>"
+      );
+    }
     return (
       '<footer class="site-footer">' +
         '<div class="foot">' +
-          '<div class="foot-brand">' +
-            '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-              '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
-            "</a>" +
-            '<p class="tag">Underpromise &amp; Overdeliver</p>' +
-            '<div class="eho">' +
-              '<img src="' + url("assets/eho-white.png") + '" alt="Equal Housing Opportunity" width="421" height="446">' +
-              "<span>DRE# 02452262</span>" +
-            "</div>" +
-          "</div>" +
+          footerBrandHtml() +
           "<div>" +
             "<h2>Explore</h2>" +
             "<ul>" +
@@ -120,6 +164,11 @@
         '<p class="legal">© 2026 ENESMA Realty. All rights reserved.</p>' +
       "</footer>"
     );
+  }
+
+  function paintFooter() {
+    var footerSlot = document.getElementById("site-footer");
+    if (footerSlot) footerSlot.innerHTML = footerHtml();
   }
 
   function setOpen(top, btn, open) {
@@ -810,9 +859,8 @@
 
   function boot() {
     var headerSlot = document.getElementById("site-header");
-    var footerSlot = document.getElementById("site-footer");
     if (headerSlot) headerSlot.innerHTML = headerHtml();
-    if (footerSlot) footerSlot.innerHTML = footerHtml();
+    paintFooter();
     ensureDisclaimer();
     ensureSeo();
 
@@ -862,6 +910,7 @@
     if (menu) menu.innerHTML = agentMenu();
   }
   window.addEventListener("enesma-roster", refreshAgentMenu);
+  window.addEventListener("enesma-agent-site", paintFooter);
 
   function whenDomReady(fn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
