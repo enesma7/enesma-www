@@ -291,7 +291,18 @@ function agentPageHtml(agent, depth) {
   const phone = formatPhone(agent.phone);
   const desc = [role, phone ? "Direct " + phone : "", agent.dre ? "DRE# " + agent.dre : ""]
     .filter(Boolean).join(". ") + ".";
-  const ogImage = photoAbs(agent);
+  // Link previews: use the branded 1200x630 agent card when one exists for this agent,
+  // otherwise the branded "Our Agents" card. (Texting apps do not run JavaScript, so
+  // these tags must be in the served HTML.)
+  const cardSlug = String(agent.slug || "").toLowerCase();
+  const cardFile = path.join(ROOT, "assets/link-previews/link-agent-" + cardSlug + "-2026.jpg");
+  const photoImage = photoAbs(agent);
+  const ogImage = fs.existsSync(cardFile)
+    ? SITE + "/assets/link-previews/link-agent-" + cardSlug + "-2026.jpg"
+    : SITE + "/assets/link-previews/link-our-agents-2026.jpg";
+  const ogAlt = fs.existsSync(cardFile)
+    ? agent.name + ", " + role + ", with the ENESMA Realty logo"
+    : "ENESMA Realty logo over a modern building, with the words Our Agents";
   const tel = telHref(agent.phone);
   return `<!DOCTYPE html>
 <html lang="en">
@@ -311,6 +322,9 @@ function agentPageHtml(agent, depth) {
   <meta property="og:type" content="website">
   <meta property="og:url" content="${canonical}">
   <meta property="og:image" content="${esc(ogImage)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${esc(ogAlt)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(agent.name)} · ENESMA Realty">
   <meta name="twitter:description" content="${esc(desc)}">
@@ -322,7 +336,7 @@ function agentPageHtml(agent, depth) {
     "@type": "RealEstateAgent",
     name: agent.name,
     url: canonical,
-    image: ogImage,
+    image: photoImage,
     telephone: agent.phone || undefined,
     email: agent.email || undefined,
     jobTitle: role,
