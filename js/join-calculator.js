@@ -18,8 +18,7 @@
     txnFee: 200,
     desk: 0, eoTxn: 0, eoYear: 850, tech: 0, review: 0,
     franPct: 0, franCap: 0, annual: 0, marketing: 0, postCap: 0,
-    benefit: 0,
-    capNote: "Cap resets on your anniversary date"
+    benefit: 0
   };
   var GLOBAL = { price: 600000, comm: 2.5, txns: 10 };
   var CURRENT = { split: 80, cap: 21000, txnFee: 395, monthly: 50, plan: "split", flat: 700, eoYear: 0 };
@@ -201,7 +200,7 @@
     byId("jc-c1").innerHTML = '<div class="hrow"><h3>' + NAMES[1] + "</h3></div>" +
       '<div class="f">' +
         splitField(1, enesma.split, "Up to 95/5, negotiable") +
-        fx("Annual Cap", money(ENESMA.cap), "Resets on anniversary") +
+        fx("Annual Cap", money(ENESMA.cap), "") +
         fx("Compliance Fee", money(ENESMA.txnFee), "Per transaction") +
         fx("Monthly Fee", "$0", "") +
         '<div class="fx full">E&amp;O Fee<b>' + money(ENESMA.eoYear) + "<small>Once a year, first transaction</small></b></div>" +
