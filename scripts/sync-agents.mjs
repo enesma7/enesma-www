@@ -22,8 +22,8 @@ const MAX_PHOTO_SIDE = 900;
 
 const ASSET_V = {
   agents: "22",
-  siteJs: "19",
-  siteCss: "19",
+  siteJs: "20",
+  siteCss: "20",
   idxCss: "14",
   idxConfig: "5",
   idxCore: "17",
@@ -333,7 +333,6 @@ function agentPageHtml(agent, depth) {
   <a class="skip" href="#main">Skip to content</a>
   <div id="site-header"></div>
   <noscript>
-  <nav class="noscript-nav" aria-label="Primary"><a href="${root}">Home</a> <a href="${root}buy/">Buy</a> <a href="${root}sell/">Sell</a> <a href="${root}refinance/">Refinance</a> <a href="${root}join/">Join</a> <a href="${root}agents/">Agents</a> <a href="${root}contact/">Contact</a> <a href="https://agent.enesmarealty.com">AGENT LOGIN</a></nav>
   <div class="noscript-foot">
     <img src="${root}assets/eho-white.png" alt="Equal Housing Opportunity" width="421" height="446">
     <span>DRE# 02452262</span>
