@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preload" as="script" href="../js/agents.js?v=22">
-  <link rel="preload" as="script" href="../js/site.js?v=20">
+  <link rel="preload" as="script" href="../js/site.js?v=21">
+  <link rel="preload" as="font" href="../assets/fonts/montserrat-latin-700.woff2" type="font/woff2" crossorigin>
   <style>
     html, body { margin: 0; background: #fbfbfb; color: #000007; font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; }
     body { padding-top: 65px; }
@@ -12,12 +13,18 @@
     .page-hero { background: #000007; color: #fbfbfb; text-align: center; padding: 52px 20px 46px; }
     .page-hero h1 { margin: 0; font-size: clamp(28px, 7vw, 48px); font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; }
     .kicker { margin: 0 0 12px; font-size: 11px; letter-spacing: 0.22em; font-weight: 600; color: #ead59e; }
-    .promo-bleed { margin: 0; background: #000007; }
-    .promo-bleed video { display: block; width: 100%; height: auto; background: #000007; }
+    .join-player { display: flex; justify-content: center; background: #fbfbfb; }
+    .join-player-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000007; }
+    .join-player video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000007; }
+    @media (min-width: 768px) {
+      .page-hero { padding: 32px 20px 28px; }
+      .join-player { padding: 12px 16px 4px; }
+      .join-player-frame { width: min(100%, calc(66vh * 16 / 9)); max-height: 66vh; }
+    }
   </style>
   <link rel="stylesheet" href="../css/site.css?v=20">
   <link rel="stylesheet" href="../css/idx.css?v=14">
-  <link rel="stylesheet" href="../css/join-calculator.css?v=3">
+  <link rel="stylesheet" href="../css/join-calculator.css?v=5">
   <title>Join Our Team · ENESMA Realty</title>
   <meta name="description" content="ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business.">
   <meta name="theme-color" content="#000007">
@@ -53,48 +60,120 @@
       <div class="gold-rule" aria-hidden="true"></div>
       <div class="red-fade" aria-hidden="true"></div>
     </section>
-    <figure class="promo promo-bleed">
-      <video id="join-promo" controls autoplay muted loop playsinline webkit-playsinline preload="none" poster="../assets/promo/enesma-platform.jpg" data-autoplay src="../assets/promo/enesma-platform.mp4?v=2" width="1280" height="720" aria-label="The ENESMA Platform">
-        <a href="../assets/promo/enesma-platform.mp4?v=2">Watch the ENESMA Platform Video</a>
-      </video>
-      <script>
-        (function () {
-          var v = document.getElementById("join-promo");
-          if (!v) return;
-          v.muted = true;
-          v.defaultMuted = true;
-          v.playsInline = true;
-          var result = v.play();
-          if (result && result.catch) result.catch(function () {});
-        })();
-      </script>
+    <figure class="join-player">
+      <div class="join-player-frame is-paused" id="join-player" tabindex="0" role="button" aria-label="Play video">
+        <video id="join-promo" muted loop playsinline webkit-playsinline preload="metadata" poster="../assets/promo/enesma-platform.jpg" src="../assets/promo/enesma-platform.mp4?v=2" width="1280" height="720" aria-hidden="true">
+          <a href="../assets/promo/enesma-platform.mp4?v=2">Watch the ENESMA Realty platform video</a>
+        </video>
+        <span class="join-play" id="join-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+        </span>
+        <button type="button" class="join-sound" id="join-sound" aria-pressed="false" aria-label="Turn sound on">
+          <span class="join-sound-disc" aria-hidden="true">
+            <svg class="join-sound-off" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16 9l5 6M21 9l-5 6"/></svg>
+            <svg class="join-sound-on" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16.5 8.5a4 4 0 010 7M19 6a7 7 0 010 12"/></svg>
+          </span>
+        </button>
+      </div>
     </figure>
-    <section class="page-body">
+    <section class="page-body join-body">
       <div class="shell">
-        <div class="cta-wrap cta-top">
+        <div class="cta-wrap cta-top join-cta-top">
           <a class="cta" href="https://app.enesmarealty.com/leadforms/join.html" target="_blank" rel="noopener noreferrer">Join Today<span class="sr-only"> (opens in a new tab)</span></a>
         </div>
-        <div class="copy">
-          <p>ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business. You keep the relationship with your clients. We bring the brand, the tools, and a broker who follows up personally.</p>
-          <p>ENESMA split: up to 95/5, negotiable. $0 monthly fees. $0 franchise fees. $200 compliance fee per deal. The annual cap is $10,000.</p>
-          <p>Refer a producing agent and earn up to a $1,500 permanent annual cap reduction per producing agent referred, against the $10,000 annual cap. Production requirements apply.</p>
-          <p>If you are ready to grow production, we would like to meet you.</p>
-        </div>
+        <section class="join-tools" aria-labelledby="join-tools-title">
+          <h2 id="join-tools-title">Tools You Get</h2>
+          <svg class="join-tool-defs" aria-hidden="true" focusable="false">
+            <linearGradient id="join-tool-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ead59e"></stop>
+              <stop offset="1" stop-color="#d5be87"></stop>
+            </linearGradient>
+          </svg>
+          <ul class="join-tools-grid">
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>
+              <strong>Agent Hub</strong>
+              <span>Everything you need in one place</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v14l-6.5-3-6.5 3V6A1.5 1.5 0 0 1 7 4.5z"/><path d="M9 9h6M9 12.5h6"/></svg>
+              <strong>Transaction Center</strong>
+              <span>Files and checklists for every deal</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2.4"/><circle cx="16" cy="9" r="2"/><path d="M4.5 18.5c.6-3 2.6-4.5 4.5-4.5s3.9 1.5 4.5 4.5"/><path d="M13.2 14.6c1.3-.5 2.8-.3 4.3 1.4"/></svg>
+              <strong>CRM</strong>
+              <span>Your leads and clients, organized</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5h14"/><path d="M14.5 4.5l5 5-9.2 9.2H5.5v-4.8z"/></svg>
+              <strong>E Sign</strong>
+              <span>Send documents for signature</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7"/><path d="M6.5 10.5V19.5h11V10.5"/><path d="M10 19.5v-5h4v5"/></svg>
+              <strong>Open House Dashboard</strong>
+              <span>Run your open houses</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 8.5h17"/><circle cx="6.2" cy="6.7" r="0.5" fill="currentColor" stroke="none"/><circle cx="8.2" cy="6.7" r="0.5" fill="currentColor" stroke="none"/></svg>
+              <strong>Your Own Website</strong>
+              <span>With live MLS home search</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9h16M9 9v11"/></svg>
+              <strong>Marketing Templates</strong>
+              <span>Listings, open houses and socials</span>
+            </li>
+            <li>
+              <svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8 8h8M8 12h3M13 12h3M8 16h3M13 16h3"/></svg>
+              <strong>Training &amp; Calculators</strong>
+              <span>Net sheet, mortgage, flip and cap rate</span>
+            </li>
+          </ul>
+        </section>
         <div id="join-calculator" aria-labelledby="join-calculator-title">
           <div class="wrap">
-            <h2 class="calc-title" id="join-calculator-title">See What You'd Keep Up To With ENESMA Realty</h2>
-            <p class="sub">Compare your current brokerage side by side. ENESMA split is up to 95/5 · Negotiable. Your Split defaults to 95 and can be changed. Every field is optional and blank means $0.</p>
+            <h2 class="calc-title" id="join-calculator-title">See how much more you could keep</h2>
+            <p class="sub">Change the numbers to compare what you keep.</p>
             <div class="card inputs" id="jc-glob"></div>
+            <div class="jc-answer">
+              <div class="hero">
+                <div class="head" id="jc-head" aria-live="polite"></div>
+                <div class="bars" id="jc-bars"></div>
+              </div>
+            </div>
             <div class="cols">
               <div class="card col" id="jc-c0"></div>
               <div class="card col en" id="jc-c1"></div>
             </div>
-            <div class="hero">
-              <div class="head" id="jc-head"></div>
-              <div class="bars" id="jc-bars"></div>
+            <details id="jc-breakdown">
+              <summary>See The Breakdown</summary>
+              <div class="cols break-cols">
+                <div>
+                  <h3>Your Current Brokerage</h3>
+                  <div class="res" id="jc-r0"></div>
+                </div>
+                <div>
+                  <h3>ENESMA Realty</h3>
+                  <div class="res" id="jc-r1"></div>
+                </div>
+              </div>
+            </details>
+            <div class="jc-reset-wrap">
+              <button type="button" class="jc-reset" id="jc-reset">Reset</button>
             </div>
-            <p class="fine">All figures are estimates for illustration only and are not a guarantee of earnings or an offer of terms. ENESMA estimates use an up to 95/5 split, which is negotiable. Actual commissions, fees, caps and benefits depend on your agreement, transactions and brokerage policies. Revenue share and stock awards are not guaranteed. Confirm all terms with ENESMA Realty before making decisions.</p>
+            <p class="fine">All figures are estimates for illustration only and are not a guarantee of earnings or an offer of terms. ENESMA Realty estimates use an up to 95/5 split, which is negotiable. Actual commissions, fees, caps and benefits depend on your agreement, transactions and brokerage policies. Revenue share and stock awards are not guaranteed. Confirm all terms with ENESMA Realty before making decisions.</p>
           </div>
+        </div>
+        <div class="cta-wrap">
+          <a class="cta" href="https://app.enesmarealty.com/leadforms/join.html" target="_blank" rel="noopener noreferrer">Join Today<span class="sr-only"> (opens in a new tab)</span></a>
+        </div>
+        <div class="copy">
+          <p>ENESMA Realty is for producing agents who want a direct line to the broker and a platform built to run a serious business. You keep the relationship with your clients. We bring the brand, the tools, and a broker who follows up personally.</p>
+          <p>ENESMA Realty split: up to 95/5, negotiable. $0 monthly fees. $0 franchise fees. $200 compliance fee per deal. The annual cap is $10,000.</p>
+          <p>Refer a producing agent and earn up to a $1,500 permanent annual cap reduction per producing agent referred, against the $10,000 annual cap. Production requirements apply.</p>
+          <p>If you are ready to grow production, we would like to meet you.</p>
         </div>
         <div class="cta-wrap">
           <a class="cta" href="https://app.enesmarealty.com/leadforms/join.html" target="_blank" rel="noopener noreferrer">Join Today<span class="sr-only"> (opens in a new tab)</span></a>
@@ -105,7 +184,8 @@
   <div id="idx-page-disclaimer" class="idx-page-disclaimer"></div>
   <div id="site-footer"></div>
   <script src="../js/agents.js?v=22"></script>
-  <script src="../js/site.js?v=20"></script>
-  <script src="../js/join-calculator.js?v=6"></script>
+  <script src="../js/site.js?v=21"></script>
+  <script src="../js/join-player.js?v=2"></script>
+  <script src="../js/join-calculator.js?v=7"></script>
 </body>
 </html>
