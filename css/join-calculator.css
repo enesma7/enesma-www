@@ -451,6 +451,7 @@
 
 #join-calculator details .f { margin-top: 12px; }
 #join-calculator .full { grid-column: 1 / -1; }
+#join-calculator .fx.full { grid-column: 1 / -1; }
 
 #join-calculator .res {
   margin-top: 12px;
