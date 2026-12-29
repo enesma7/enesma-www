@@ -60,13 +60,18 @@
   }
 
   function headerHtml() {
+    if (isAgentWebsite()) {
+      return (
+        '<header class="top top-agent">' +
+          brandLinkHtml() +
+        "</header>"
+      );
+    }
     var page = (document.body && document.body.getAttribute("data-page")) || "";
     var links = NAV.map(function (item) { return navItem(item, page); }).join("");
     return (
       '<header class="top">' +
-        '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-          '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
-        "</a>" +
+        brandLinkHtml() +
         '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">' +
           "<span></span><span></span><span></span>" +
         "</button>" +
@@ -96,21 +101,115 @@
     return value;
   }
 
+  function cleanKey(value) {
+    return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function rosterAgents() {
+    if (window.ENESMA_AGENTS && window.ENESMA_AGENTS.length) return window.ENESMA_AGENTS;
+    try {
+      var parsed = JSON.parse(localStorage.getItem("enesma_public_roster_v3") || "null");
+      if (parsed && parsed.agents && parsed.agents.length) return parsed.agents;
+    } catch (e) {}
+    return [];
+  }
+
+  function findAgentBySlug(slug) {
+    slug = String(slug || "").trim().toLowerCase();
+    if (!slug) return null;
+    var list = rosterAgents();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].slug || "").toLowerCase() === slug) return list[i];
+    }
+    return null;
+  }
+
+  function findAgentByCleanKey(key) {
+    key = cleanKey(key);
+    if (!key) return null;
+    var list = rosterAgents();
+    for (var i = 0; i < list.length; i++) {
+      var agent = list[i];
+      if (cleanKey(agent.name) === key || cleanKey(agent.slug) === key) return agent;
+    }
+    return null;
+  }
+
+  function agentFromPath() {
+    var path = pagePath();
+    var slugMatch = path.match(/\/agents\/([a-z0-9-]+)\/?$/i);
+    if (slugMatch && slugMatch[1].toLowerCase() !== "profile") {
+      return findAgentBySlug(slugMatch[1]);
+    }
+    var stripped = String(path || "").replace(/^\/+|\/+$/g, "");
+    if (!stripped || stripped.indexOf("/") !== -1) return null;
+    return findAgentByCleanKey(stripped);
+  }
+
+  function currentAgent() {
+    var body = document.body;
+    var slug = "";
+    if (body) slug = body.getAttribute("data-agent") || body.getAttribute("data-idx-agent") || "";
+    if (!slug && /\/agents\/profile\/?$/i.test(pagePath())) slug = queryAgentSlug();
+    if (slug) return findAgentBySlug(slug);
+    return agentFromPath();
+  }
+
   function isAgentWebsite() {
     var body = document.body;
     if (!body) return false;
     if (body.getAttribute("data-agent") || body.getAttribute("data-idx-agent")) return true;
     var path = pagePath();
     if (/\/agents\/profile\/?$/i.test(path) && queryAgentSlug()) return true;
+    if (body.getAttribute("data-page") === "404" && agentFromPath()) return true;
     return false;
+  }
+
+  function agentHomePath(agent) {
+    if (agent) {
+      if (agent.pageHref) return agent.pageHref;
+      var key = cleanKey(agent.name) || cleanKey(agent.slug);
+      if (key) return key + "/";
+      if (agent.slug) return "agents/" + agent.slug + "/";
+    }
+    var path = pagePath();
+    var stripped = String(path || "").replace(/^\/+|\/+$/g, "");
+    if (stripped) return stripped + "/" + (location.search || "");
+    return "";
+  }
+
+  function brandHref() {
+    if (!isAgentWebsite()) return url("");
+    var home = agentHomePath(currentAgent());
+    if (!home) return location.pathname + (location.search || "");
+    if (home.indexOf("?") !== -1) {
+      var parts = home.split("?");
+      return url(parts[0]) + "?" + parts[1];
+    }
+    return url(home);
+  }
+
+  function brandLabel() {
+    if (!isAgentWebsite()) return "ENESMA Realty home";
+    var agent = currentAgent();
+    if (agent && agent.name) return agent.name + " home";
+    var title = String(document.title || "").split(" · ")[0].trim();
+    if (title && title !== "Agent" && title !== "Page not found") return title + " home";
+    return "Agent home";
+  }
+
+  function brandLinkHtml() {
+    return (
+      '<a class="brand" href="' + brandHref() + '" aria-label="' + esc(brandLabel()) + '">' +
+        '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
+      "</a>"
+    );
   }
 
   function footerBrandHtml() {
     return (
       '<div class="foot-brand">' +
-        '<a class="brand" href="' + url("") + '" aria-label="ENESMA Realty home">' +
-          '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
-        "</a>" +
+        brandLinkHtml() +
         '<p class="tag">Underpromise &amp; Overdeliver</p>' +
         '<div class="eho">' +
           '<img src="' + url("assets/eho-white.png") + '" alt="Equal Housing Opportunity" width="421" height="446">' +
@@ -169,6 +268,72 @@
   function paintFooter() {
     var footerSlot = document.getElementById("site-footer");
     if (footerSlot) footerSlot.innerHTML = footerHtml();
+  }
+
+  var headerDocBound = false;
+
+  function bindHeader() {
+    var btn = document.querySelector(".menu-btn");
+    var top = document.querySelector(".top");
+    if (!btn || !top) return;
+
+    btn.addEventListener("click", function () {
+      setOpen(top, btn, !top.classList.contains("nav-open"));
+    });
+
+    var caret = top.querySelector(".caret-btn");
+    var drop = top.querySelector(".drop");
+    if (caret && drop) {
+      caret.addEventListener("click", function (event) {
+        event.stopPropagation();
+        var open = !drop.classList.contains("open");
+        drop.classList.toggle("open", open);
+        caret.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      drop.addEventListener("mouseleave", function () {
+        if (window.matchMedia("(min-width: 960px)").matches) closeDrop(top);
+      });
+    }
+
+    var navBox = top.querySelector(".nav");
+    if (navBox) {
+      navBox.addEventListener("click", function (event) {
+        var t = event.target;
+        while (t && t !== navBox) {
+          if (t.tagName === "A") { setOpen(top, btn, false); return; }
+          t = t.parentNode;
+        }
+      });
+    }
+
+    if (headerDocBound) return;
+    headerDocBound = true;
+    document.addEventListener("keydown", function (event) {
+      var liveTop = document.querySelector(".top");
+      var liveBtn = document.querySelector(".menu-btn");
+      if (event.key === "Escape" && liveTop && liveBtn) setOpen(liveTop, liveBtn, false);
+    });
+    document.addEventListener("click", function (event) {
+      var liveTop = document.querySelector(".top");
+      var liveBtn = document.querySelector(".menu-btn");
+      var liveDrop = liveTop ? liveTop.querySelector(".drop") : null;
+      if (liveTop && liveBtn && liveTop.classList.contains("nav-open") && !liveTop.contains(event.target)) {
+        setOpen(liveTop, liveBtn, false);
+      }
+      if (liveDrop && liveDrop.classList.contains("open") && !liveDrop.contains(event.target)) closeDrop(liveTop);
+    });
+  }
+
+  function paintHeader() {
+    var headerSlot = document.getElementById("site-header");
+    if (!headerSlot) return;
+    headerSlot.innerHTML = headerHtml();
+    bindHeader();
+  }
+
+  function paintChrome() {
+    paintHeader();
+    paintFooter();
   }
 
   function setOpen(top, btn, open) {
@@ -858,59 +1023,20 @@
   }
 
   function boot() {
-    var headerSlot = document.getElementById("site-header");
-    if (headerSlot) headerSlot.innerHTML = headerHtml();
-    paintFooter();
+    paintChrome();
     ensureDisclaimer();
     ensureSeo();
-
-    var btn = document.querySelector(".menu-btn");
-    var top = document.querySelector(".top");
-    if (!btn || !top) return;
-
-    btn.addEventListener("click", function () {
-      setOpen(top, btn, !top.classList.contains("nav-open"));
-    });
-
-    var caret = top.querySelector(".caret-btn");
-    var drop = top.querySelector(".drop");
-    if (caret && drop) {
-      caret.addEventListener("click", function (event) {
-        event.stopPropagation();
-        var open = !drop.classList.contains("open");
-        drop.classList.toggle("open", open);
-        caret.setAttribute("aria-expanded", open ? "true" : "false");
-      });
-      drop.addEventListener("mouseleave", function () {
-        if (window.matchMedia("(min-width: 960px)").matches) closeDrop(top);
-      });
-    }
-
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") setOpen(top, btn, false);
-    });
-    document.addEventListener("click", function (event) {
-      if (top.classList.contains("nav-open") && !top.contains(event.target)) setOpen(top, btn, false);
-      if (drop && drop.classList.contains("open") && !drop.contains(event.target)) closeDrop(top);
-    });
-    var navBox = top.querySelector(".nav");
-    if (navBox) {
-      navBox.addEventListener("click", function (event) {
-        var t = event.target;
-        while (t && t !== navBox) {
-          if (t.tagName === "A") { setOpen(top, btn, false); return; }
-          t = t.parentNode;
-        }
-      });
-    }
   }
 
   function refreshAgentMenu() {
     var menu = document.getElementById("agents-menu");
     if (menu) menu.innerHTML = agentMenu();
   }
-  window.addEventListener("enesma-roster", refreshAgentMenu);
-  window.addEventListener("enesma-agent-site", paintFooter);
+  window.addEventListener("enesma-roster", function () {
+    refreshAgentMenu();
+    if (isAgentWebsite()) paintChrome();
+  });
+  window.addEventListener("enesma-agent-site", paintChrome);
 
   function whenDomReady(fn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
