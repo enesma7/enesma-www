@@ -22,8 +22,8 @@ const MAX_PHOTO_SIDE = 900;
 
 const ASSET_V = {
   agents: "22",
-  siteJs: "18",
-  siteCss: "18",
+  siteJs: "19",
+  siteCss: "19",
   idxCss: "14",
   idxConfig: "5",
   idxCore: "17",
@@ -337,8 +337,6 @@ function agentPageHtml(agent, depth) {
   <div class="noscript-foot">
     <img src="${root}assets/eho-white.png" alt="Equal Housing Opportunity" width="421" height="446">
     <span>DRE# 02452262</span>
-    <a href="tel:+19095660505">(909) 566-0505</a>
-    <a href="mailto:info@enesmarealty.com">info@enesmarealty.com</a>
   </div>
 </noscript>
   <main id="main">
