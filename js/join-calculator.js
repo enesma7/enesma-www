@@ -4,8 +4,9 @@
    ENESMA Realty terms: split updated 2026-12-26 to up to 95/5 (negotiable);
    Your Split is editable, defaults to 95, and is limited to 0–100.
    $10,000 annual cap (resets on anniversary), $200 compliance fee per deal,
-   no monthly/franchise/desk/tech/post-cap fees. Default estimates use 95%.
-   Take-home = commission − broker split (until the cap) − $200 compliance fee. */
+   $850 E&O fee once a year on the first transaction, and no monthly/franchise/desk/tech/post-cap fees.
+   Default estimates use 95%. The E&O fee does not count toward the annual cap.
+   Take-home = commission − broker split (until the cap) − $200 compliance fee − $850 E&O when there is at least 1 transaction. */
 (function () {
   var root = document.getElementById("join-calculator");
   if (!root) return;
@@ -15,13 +16,13 @@
     cap: 10000,
     monthly: 0,
     txnFee: 200,
-    desk: 0, eoTxn: 0, eoYear: 0, tech: 0, review: 0,
+    desk: 0, eoTxn: 0, eoYear: 850, tech: 0, review: 0,
     franPct: 0, franCap: 0, annual: 0, marketing: 0, postCap: 0,
     benefit: 0,
     capNote: "Cap resets on your anniversary date"
   };
   var GLOBAL = { price: 600000, comm: 2.5, txns: 10 };
-  var CURRENT = { split: 80, cap: 21000, txnFee: 395, monthly: 50, plan: "split", flat: 700 };
+  var CURRENT = { split: 80, cap: 21000, txnFee: 395, monthly: 50, plan: "split", flat: 700, eoYear: 0 };
 
   var MAIN = [["split", "Your Split (%)"], ["cap", "Annual Cap ($)"], ["monthly", "Monthly Fee ($/mo)"], ["txnFee", "Transaction Fee ($/deal)"]];
   var MAIN_FLAT = [["flat", "Flat Fee Per Transaction ($)"], ["monthly", "Monthly Fee ($/mo)"], ["txnFee", "Transaction Fee ($/deal)"]];
@@ -33,6 +34,7 @@
     ["franPct", "Franchise / Royalty (%)"],
     ["franCap", "Royalty Cap ($/yr, 0 = None)"],
     ["annual", "Annual / Membership Fee ($/yr)"],
+    ["eoYear", "E&O Fee ($/yr, first transaction)"],
     ["postCap", "Post-Cap Transaction Fee ($/deal)"],
     ["benefit", "Other Annual Benefit: Rev Share / Stock ($/yr)"]
   ];
@@ -116,6 +118,7 @@
     return {
       flat: flat, gci: gci, split: split, fran: fran, perDeal: perDeal, post: post, rec: rec,
       cost: cost, benefit: n(b.benefit), net: gci - cost + n(b.benefit),
+      eo: T >= 1 ? n(b.eoYear) : 0,
       capDeal: capDeal, franDeal: franDeal, cap: cap, fc: fc, T: T
     };
   }
@@ -201,6 +204,7 @@
         fx("Annual Cap", money(ENESMA.cap), "Resets on anniversary") +
         fx("Compliance Fee", money(ENESMA.txnFee), "Per transaction") +
         fx("Monthly Fee", "$0", "") +
+        '<div class="fx full">E&amp;O Fee<b>' + money(ENESMA.eoYear) + "<small>Once a year, first transaction</small></b></div>" +
       "</div>";
 
     bind();
@@ -311,7 +315,8 @@
       "<div><span>Franchise / Royalty</span><span>" + money(r.fran) + "</span></div>" +
       "<div><span>Per-Deal Fees (Txn, Review)</span><span>" + money(r.perDeal) + "</span></div>" +
       "<div><span>Post-Cap Fees</span><span>" + money(r.post) + "</span></div>" +
-      "<div><span>Monthly &amp; Annual Fees</span><span>" + money(r.rec) + "</span></div>" +
+      "<div><span>Monthly &amp; Annual Fees</span><span>" + money(r.rec - r.eo) + "</span></div>" +
+      "<div><span>E&amp;O Fee</span><span>" + money(r.eo) + "</span></div>" +
       "<div><span>Total Costs</span><span>" + money(r.cost) + "</span></div>" +
       "<div><span>Other Annual Benefit</span><span>+" + money(r.benefit) + "</span></div>" +
       '<div class="tot"><span>' + (i === 1 ? "You Keep Up To" : "You Keep") + "</span><span>" + money(r.net) + "</span></div>" +
