@@ -8,6 +8,7 @@
    Safe to run for every future agent. Hidden review accounts stay off the site. */
 
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,7 @@ const SITE = "https://www.enesmarealty.com";
 const FEED_CFG = path.join(ROOT, "data/roster-feed.json");
 const ROSTER_PATH = path.join(ROOT, "data/roster.json");
 const PHOTO_DIR = path.join(ROOT, "assets/agents");
+const AUTO_CARD_DIR = path.join(PHOTO_DIR, "link-cards");
 const MAX_PHOTO_BYTES = 180 * 1024;
 const MAX_PHOTO_SIDE = 900;
 
@@ -295,12 +297,13 @@ function agentPageHtml(agent, depth) {
   // otherwise the branded "Our Agents" card. (Texting apps do not run JavaScript, so
   // these tags must be in the served HTML.)
   const cardSlug = String(agent.slug || "").toLowerCase();
-  const cardFile = path.join(ROOT, "assets/link-previews/link-agent-" + cardSlug + "-2026.jpg");
+  const cardName = "link-agent-" + cardSlug + "-2026.jpg";
+  const cardRel = ["assets/link-previews/", "assets/agents/link-cards/"]
+    .map((dir) => dir + cardName)
+    .find((rel) => cardSlug && fs.existsSync(path.join(ROOT, rel)));
   const photoImage = photoAbs(agent);
-  const ogImage = fs.existsSync(cardFile)
-    ? SITE + "/assets/link-previews/link-agent-" + cardSlug + "-2026.jpg"
-    : SITE + "/assets/link-previews/link-our-agents-2026.jpg";
-  const ogAlt = fs.existsSync(cardFile)
+  const ogImage = SITE + "/" + (cardRel || "assets/link-previews/link-our-agents-2026.jpg");
+  const ogAlt = cardRel
     ? agent.name + ", " + role + ", with the ENESMA Realty logo"
     : "ENESMA Realty logo over a modern building, with the words Our Agents";
   const tel = telHref(agent.phone);
@@ -425,6 +428,35 @@ function updateNoscriptRoster(agents) {
   fs.writeFileSync(file, html);
 }
 
+/* Every new agent gets a branded link preview card from their own photo.
+   Cards in assets/link-previews were made by hand and always win.
+   Automatic ones live in assets/agents/link-cards, which the sync workflow already commits.
+   An automatic card is rebuilt when the agent's photo, name or title changes. */
+function ensureLinkCard(agent) {
+  const slug = String(agent.slug || "").toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(slug) || !agent.img || /^https?:/i.test(agent.img)) return;
+  const photo = path.join(ROOT, agent.img);
+  if (!fs.existsSync(photo)) return;
+  const recordPath = path.join(AUTO_CARD_DIR, "record.json");
+  const record = readJson(recordPath, {});
+  if (fs.existsSync(path.join(ROOT, "assets/link-previews/link-agent-" + slug + "-2026.jpg"))) return;
+  const card = path.join(AUTO_CARD_DIR, "link-agent-" + slug + "-2026.jpg");
+  const role = displayRole(agent);
+  const key = crypto.createHash("sha256").update(fs.readFileSync(photo)).update("|" + agent.name + "|" + role).digest("hex");
+  if (fs.existsSync(card) && record[slug] === key) return;
+  fs.mkdirSync(AUTO_CARD_DIR, { recursive: true });
+  if (spawnSync("python3", ["-c", "import numpy"]).status !== 0) {
+    spawnSync("python3", ["-m", "pip", "install", "--quiet", "numpy"], { encoding: "utf8" });
+  }
+  const run = spawnSync("python3", [path.join(ROOT, "scripts/link_card.py"), photo, agent.name, role, card], { encoding: "utf8" });
+  if (run.status !== 0) {
+    console.warn("link card skipped for", slug, run.stderr || run.stdout);
+    return;
+  }
+  record[slug] = key;
+  writeJson(recordPath, record);
+}
+
 async function main() {
   const cfg = readJson(FEED_CFG, {});
   const feedUrl = String(cfg.feedUrl || "").trim();
@@ -477,6 +509,7 @@ async function main() {
     feedUrl: feedUrl,
     staticSlugs
   });
+  agents.forEach(ensureLinkCard);
   agents.forEach(writeAgentPages);
   writeSeo(agents);
   updateNoscriptRoster(agents);
