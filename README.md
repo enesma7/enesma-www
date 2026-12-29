@@ -25,7 +25,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 | `/<firstnamelastname>/` | Clean agent website URL derived from the agent name. `404.html` renders a newly onboarded agent here on day one |
 | `/agents/profile/?a=<slug>` | Older agent website URL. Still works. `?agent=<slug>` is accepted as an alias |
 | `/agents/enrique-esparza/` | Older broker website URL. Still works |
-| `/join/` | Join the team. The earnings calculator sits under the copy, with Join Today above and below |
+| `/join/` | Join the team. Wide 16:9 video, tools, earnings calculator, then the intro and terms, with Join Today near the top and after the calculator |
 | `/contact/` | Office line (909) 566-0505 and info@enesmarealty.com |
 
 Shared header and footer live in `js/site.js`. The header is a fixed black bar that stays at the top of the viewport. Agents opens a menu of the people in `js/agents.js`. Agent websites keep that header bar and the ENESMA Realty logo, omit the brokerage menu, and send both logos to that agent's short website address. Office email on the brokerage footer and Contact page is `info@enesmarealty.com`. Office phone `(909) 566-0505` is the brokerage footer, the Contact page, and the no-JavaScript office line on brokerage pages. Agent websites keep the logo, tagline, Equal Housing mark, `DRE# 02452262`, and copyright, and they omit the Explore, Company, and Contact footer columns. Enrique’s personal number `(909) 212-2994` is only on his agent tile and profile. Other agents’ numbers stay on their own tile and profile. Footer carries DRE# 02452262 and the Equal Housing mark. IDX search lives on `/` and `/homes/`. Live CRMLS data comes from `https://enesma-idx.enesma.workers.dev`. Sample listings load only if that Worker is unreachable.
@@ -64,7 +64,7 @@ Each gold button opens the matching full-page form in a new tab:
 
 `https://app.enesmarealty.com/leadforms/refer.html` is live. This consumer site has no Refer page, so it is not linked.
 
-The Join page embeds the agent earnings calculator in `#join-calculator` (`css/join-calculator.css?v=2`, `js/join-calculator.js?v=6`). Terms are an up to 95/5 split (up to 95% to the agent, negotiable), a $10,000 annual cap that resets on the anniversary date, a $200 compliance fee per deal, and no monthly, franchise, desk, tech, or post-cap fees. ENESMA Your Split is editable, defaults to 95, and is limited to 0–100. Default estimates use the 95% split. ENESMA take-home is commission minus the broker split until the cap, minus the $200 compliance fee per transaction.
+The Join page embeds the agent earnings calculator in `#join-calculator` (`css/join-calculator.css?v=4`, `js/join-calculator.js?v=7`). Terms are an up to 95/5 split (up to 95% to the agent, negotiable), a $10,000 annual cap that resets on the anniversary date, a $200 compliance fee per deal, and no monthly, franchise, desk, tech, or post-cap fees. ENESMA Realty Your Split is editable, defaults to 95, and is limited to 0–100. Default estimates use the 95% split. ENESMA Realty take-home is commission minus the broker split until the cap, minus the $200 compliance fee per transaction. The promo player is `js/join-player.js?v=1`. `site.js?v=21` skips `#join-promo` so the Join player can own autoplay, sound, and pause.
 
 ## DNS (GoDaddy — registrar stays GoDaddy)
 

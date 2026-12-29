@@ -713,6 +713,7 @@
     var videos = document.querySelectorAll("video");
     for (var i = 0; i < videos.length; i++) {
       var v = videos[i];
+      if (v.id === "join-promo") continue;
       var heroClip = v.closest && v.closest(".hero-videos");
       var wants = v.hasAttribute("autoplay") || v.hasAttribute("data-autoplay") || (heroClip && v.classList.contains("over"));
       if (heroClip) prepHeroVideo(v);
@@ -925,7 +926,7 @@
   }
 
   function bindPromo() {
-    var nodes = document.querySelectorAll("video[data-autoplay]");
+    var nodes = document.querySelectorAll("video[data-autoplay]:not(#join-promo)");
     if (!nodes.length) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (var n = 0; n < nodes.length; n++) {
