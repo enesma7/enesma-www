@@ -4,13 +4,13 @@
   var frame = document.getElementById("join-player");
   if (!video || !frame) return;
 
-  var playBtn = document.getElementById("join-play");
-  var pauseBtn = document.getElementById("join-pause");
+  var playIcon = document.getElementById("join-play");
   var soundBtn = document.getElementById("join-sound");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var userPaused = false;
   var inView = true;
   var soundOn = false;
+  var soundStarted = false;
 
   video.controls = false;
   video.removeAttribute("controls");
@@ -29,39 +29,31 @@
   function setPausedUi(paused) {
     frame.classList.toggle("is-paused", paused);
     frame.classList.toggle("is-playing", !paused);
-    if (playBtn) playBtn.hidden = !paused;
-    if (pauseBtn) {
-      pauseBtn.hidden = paused;
-      pauseBtn.setAttribute("aria-label", "Pause video");
-    }
+    frame.setAttribute("aria-label", paused ? "Play video" : "Pause video");
+    if (playIcon) playIcon.hidden = !paused;
   }
 
   function syncSound() {
     if (!soundBtn) return;
-    if (soundOn && !video.muted) {
-      soundBtn.textContent = "Mute";
-      soundBtn.setAttribute("aria-label", "Mute video");
-      soundBtn.setAttribute("aria-pressed", "false");
-    } else {
-      soundBtn.textContent = "Tap for sound";
-      soundBtn.setAttribute("aria-label", "Tap for sound");
-      soundBtn.setAttribute("aria-pressed", "true");
-    }
+    var on = soundOn && !video.muted;
+    soundBtn.classList.toggle("is-on", on);
+    soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    soundBtn.setAttribute("aria-label", on ? "Turn sound off" : "Turn sound on");
   }
 
-  function playMuted() {
-    if (!soundOn) {
+  function playCurrent() {
+    if (soundOn) {
+      video.muted = false;
+      video.defaultMuted = false;
+      video.removeAttribute("muted");
+    } else {
       video.muted = true;
       video.defaultMuted = true;
       video.setAttribute("muted", "");
     }
     var result = video.play();
     if (result && result.then) {
-      result.then(function () {
-        setPausedUi(false);
-      }).catch(function () {
-        setPausedUi(true);
-      });
+      result.then(function () { setPausedUi(false); }).catch(function () { setPausedUi(true); });
     } else {
       setPausedUi(video.paused);
     }
@@ -69,6 +61,7 @@
 
   function playFromStartWithSound() {
     soundOn = true;
+    soundStarted = true;
     userPaused = false;
     video.muted = false;
     video.defaultMuted = false;
@@ -99,46 +92,54 @@
     setPausedUi(true);
   }
 
-  if (playBtn) {
-    playBtn.addEventListener("click", function () {
+  function togglePlayback() {
+    if (video.paused) {
       userPaused = false;
-      if (soundOn) {
-        video.muted = false;
-        video.defaultMuted = false;
-        video.removeAttribute("muted");
-        var result = video.play();
-        if (result && result.catch) result.catch(function () { setPausedUi(true); });
-        else setPausedUi(false);
-      } else {
-        playMuted();
-      }
-    });
+      playCurrent();
+    } else {
+      pauseVideo(true);
+    }
   }
 
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", function () {
-      pauseVideo(true);
-    });
-  }
+  frame.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("#join-sound")) return;
+    togglePlayback();
+  });
+  frame.addEventListener("keydown", function (event) {
+    if (event.target !== frame) return;
+    if (event.key !== " " && event.key !== "Enter" && event.key !== "Spacebar") return;
+    event.preventDefault();
+    togglePlayback();
+  });
 
   if (soundBtn) {
-    soundBtn.addEventListener("click", function () {
-      if (!soundOn || video.muted) playFromStartWithSound();
-      else {
+    soundBtn.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!soundStarted) {
+        playFromStartWithSound();
+        return;
+      }
+      if (soundOn && !video.muted) {
         soundOn = false;
         video.muted = true;
         video.defaultMuted = true;
         video.setAttribute("muted", "");
-        syncSound();
+      } else {
+        soundOn = true;
+        video.muted = false;
+        video.defaultMuted = false;
+        video.removeAttribute("muted");
       }
+      syncSound();
+    });
+    soundBtn.addEventListener("keydown", function (event) {
+      event.stopPropagation();
     });
   }
 
   video.addEventListener("play", function () { setPausedUi(false); });
   video.addEventListener("pause", function () { setPausedUi(true); });
-  video.addEventListener("ended", function () {
-    if (!video.loop) setPausedUi(true);
-  });
 
   function startIfAllowed() {
     if (reduceMotion.matches) {
@@ -147,7 +148,7 @@
       return;
     }
     if (userPaused || !inView) return;
-    playMuted();
+    playCurrent();
   }
 
   if ("IntersectionObserver" in window) {
@@ -165,24 +166,14 @@
         setPausedUi(true);
         return;
       }
-      if (soundOn) {
-        video.muted = false;
-        var result = video.play();
-        if (result && result.catch) result.catch(function () { setPausedUi(true); });
-      } else {
-        playMuted();
-      }
+      playCurrent();
     }, { threshold: 0.35 });
     io.observe(frame);
   }
 
   syncSound();
   setPausedUi(true);
-  if (reduceMotion.matches) {
-    setPausedUi(true);
-  } else {
-    startIfAllowed();
-  }
+  if (!reduceMotion.matches) startIfAllowed();
 
   if (reduceMotion.addEventListener) {
     reduceMotion.addEventListener("change", function () {

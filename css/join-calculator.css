@@ -2,9 +2,29 @@
    Calculator math stays the same as the previous embed.
    Scoped so the rest of the site is unchanged. */
 
+@font-face {
+  font-family: Montserrat;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/montserrat-latin-700.woff2") format("woff2");
+}
+
 .join-body { padding-top: 20px; }
 .join-cta-top { margin-bottom: 28px; }
 .join-cta-top .cta { min-height: 60px; }
+.join-body .cta {
+  font-family: Montserrat, Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: clamp(16px, 2.4vw, 22px);
+}
+.join-body .cta-wrap + .copy { margin-top: 48px; }
+.join-body .cta .sr-only {
+  text-transform: none;
+  letter-spacing: normal;
+}
 
 .join-player {
   display: flex;
@@ -26,13 +46,18 @@
   object-fit: contain;
   background: #000007;
 }
+.join-player-frame { cursor: pointer; }
+.join-player-frame:focus-visible {
+  outline: 2px solid #ead59e;
+  outline-offset: 3px;
+}
 .join-play {
   position: absolute;
   left: 50%;
   top: 50%;
   z-index: 2;
-  width: 68px;
-  height: 68px;
+  width: 56px;
+  height: 56px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -40,40 +65,43 @@
   transform: translate(-50%, -50%);
   background-image: linear-gradient(135deg, #ead59e, #d5be87);
   color: #000007;
-  cursor: pointer;
-}
-.join-play svg { width: 30px; height: 30px; display: block; margin: 0 auto; }
-.join-play:focus-visible,
-.join-pause:focus-visible,
-.join-sound:focus-visible {
-  outline: 2px solid #fbfbfb;
-  outline-offset: 3px;
-}
-.join-player-bar {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  z-index: 2;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
-.join-pause,
+.join-play svg { width: 26px; height: 26px; display: block; }
 .join-sound {
-  pointer-events: auto;
-  min-height: 44px;
-  padding: 8px 14px;
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background-image: linear-gradient(135deg, #ead59e, #d5be87);
-  color: #000007;
-  font: 600 14px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background: transparent;
+  color: #fbfbfb;
+  display: grid;
+  place-items: center;
   cursor: pointer;
 }
+.join-sound-disc {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 7, 0.42);
+  display: grid;
+  place-items: center;
+}
+.join-sound svg { width: 18px; height: 18px; display: block; }
+.join-sound .join-sound-on { display: none; }
+.join-sound.is-on .join-sound-off { display: none; }
+.join-sound.is-on .join-sound-on { display: block; }
+.join-sound:focus-visible {
+  outline: 2px solid #fbfbfb;
+  outline-offset: 1px;
+}
 .join-player-frame.is-playing .join-play { display: none; }
-.join-player-frame.is-paused .join-pause { display: none; }
 
 @media (min-width: 768px) {
   body[data-page="join"] .page-hero { padding: 32px 20px 28px; }
@@ -87,9 +115,11 @@
 .join-tools { margin: 0 0 36px; }
 .join-tools h2 {
   margin: 0 0 14px;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: Montserrat, Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   text-align: center;
 }
 .join-tools-grid {
@@ -149,7 +179,7 @@
 
 @media (min-width: 820px) {
   .join-tools-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .join-tools h2 { font-size: 26px; }
+  .join-tools h2 { font-size: 24px; }
   .join-tools-grid strong { font-size: 15px; }
   .join-tools-grid span { font-size: 13px; }
 }
@@ -179,10 +209,13 @@
 #join-calculator .calc-title {
   margin: 0 0 6px;
   color: var(--blk);
-  font-size: 28px;
+  font-family: Montserrat, Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 #join-calculator .sub {
@@ -190,6 +223,7 @@
   color: var(--mut);
   font-size: 15px;
   line-height: 1.5;
+  text-align: center;
 }
 
 #join-calculator .jc-answer {
@@ -541,7 +575,7 @@
   #join-calculator .wrap { padding: 4px 0; }
   #join-calculator .inputs,
   #join-calculator .cols { grid-template-columns: minmax(0, 1fr); }
-  #join-calculator .calc-title { font-size: 21px; }
+  #join-calculator .calc-title { font-size: 18px; letter-spacing: 0.08em; }
   #join-calculator .sub { margin-bottom: 12px; font-size: 14px; }
   #join-calculator .inputs { gap: 14px; }
   #join-calculator .f { gap: 10px; }
