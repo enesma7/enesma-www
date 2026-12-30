@@ -116,7 +116,8 @@
       email: String(record.email || ""),
       phone: String(record.phone || ""),
       buyerId: String(record.buyerId || buyerRecord().buyerId || ""),
-      alertId: String(record.alertId || buyerRecord().alertId || "")
+      alertId: String(record.alertId || buyerRecord().alertId || ""),
+      token: String(record.token || buyerRecord().token || "")
     });
   }
 
@@ -124,14 +125,16 @@
     var q = params();
     var buyerId = String(q.get("buyer") || "").trim();
     var alertId = String(q.get("alert") || "").trim();
-    if (!buyerId && !alertId) return;
+    var token = String(q.get("token") || "").trim();
+    if (!buyerId && !alertId && !token) return;
     var prev = buyerRecord();
     saveBuyer({
       name: prev.name || "",
       email: prev.email || "",
       phone: prev.phone || "",
       buyerId: buyerId || prev.buyerId || "",
-      alertId: alertId || prev.alertId || ""
+      alertId: alertId || prev.alertId || "",
+      token: token || prev.token || ""
     });
   }
 
@@ -210,6 +213,7 @@
       agentDre: agent.dre || "",
       alertId: buyer.alertId || params().get("alert") || "",
       buyerId: buyer.buyerId || params().get("buyer") || "",
+      token: buyer.token || params().get("token") || "",
       mlsId: listing.mlsId || "",
       address: listing.address || "",
       price: listing.price || "",
@@ -229,6 +233,37 @@
       sourceUrl: location.href,
       website: ""
     };
+    var token = String(payload.token || "").trim();
+    var crm = String((IDX.cfg && IDX.cfg.crmFavoriteUrl) || "").trim();
+    if (token && payload.alertId && crm) {
+      var action = remove ? "removeListingFavorite" : "recordListingFavorite";
+      var q = [
+        "action=" + encodeURIComponent(action),
+        "alertId=" + encodeURIComponent(payload.alertId),
+        "buyerId=" + encodeURIComponent(payload.buyerId || ""),
+        "mlsId=" + encodeURIComponent(payload.mlsId || ""),
+        "token=" + encodeURIComponent(token),
+        "address=" + encodeURIComponent(payload.address || ""),
+        "price=" + encodeURIComponent(payload.price || ""),
+        "listingUrl=" + encodeURIComponent(payload.listingUrl || "")
+      ].join("&");
+      return fetch(crm + (crm.indexOf("?") === -1 ? "?" : "&") + q, {
+        method: "GET",
+        credentials: "omit"
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          try { return JSON.parse(text); }
+          catch (e) { return { ok: false, pending: true }; }
+        });
+      }).catch(function () {
+        return postWorkerFavorite(payload);
+      });
+    }
+    return postWorkerFavorite(payload);
+  }
+
+  function postWorkerFavorite(payload) {
+    var IDX = window.ENESMA_IDX || {};
     var base = String((IDX.cfg && IDX.cfg.idxApiBase) || "").replace(/\/+$/, "");
     if (!base) return Promise.resolve({ ok: false });
     return fetch(base + "/lead", {
@@ -245,7 +280,7 @@
   function hasIdentity() {
     var buyer = buyerRecord();
     var q = params();
-    return !!(buyer.buyerId || buyer.alertId || q.get("buyer") || q.get("alert") || (buyer.name && (buyer.email || buyer.phone)));
+    return !!(buyer.buyerId || buyer.alertId || buyer.token || q.get("buyer") || q.get("alert") || q.get("token") || (buyer.name && (buyer.email || buyer.phone)));
   }
 
   function fireAlert(listing) {
@@ -304,7 +339,8 @@
           email: email,
           phone: phone,
           buyerId: prev.buyerId || "",
-          alertId: prev.alertId || ""
+          alertId: prev.alertId || "",
+          token: prev.token || ""
         });
         closePopup();
         fireAlert(pop._listing);
@@ -346,15 +382,7 @@
     var btn = mls
       ? document.querySelector('[data-fav-heart][data-mls="' + mls.replace(/"/g, "") + '"]')
       : document.querySelector("[data-fav-heart]");
-    if (!btn && mls) {
-      heartListing({
-        mlsId: mls,
-        address: document.title || "",
-        price: "",
-        listingUrl: location.href
-      }, true);
-      return;
-    }
+    if (!btn) return;
     if (!btn) return;
     heartListing(listingFromButton(btn), true);
   }

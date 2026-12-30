@@ -4,6 +4,9 @@
   if (!IDX) return;
 
   var map, markers = [];
+  var PAGE_SIZE = 24;
+  var shownCount = PAGE_SIZE;
+  var lastPack = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -91,22 +94,48 @@
     setTimeout(function () { m.invalidateSize(); }, 80);
   }
 
+  function ensureMoreButton() {
+    var host = $("idx-load-more-wrap");
+    if (host) return host;
+    var results = document.querySelector(".idx-results");
+    if (!results) return null;
+    host = document.createElement("div");
+    host.id = "idx-load-more-wrap";
+    host.className = "idx-load-more-wrap";
+    host.innerHTML = '<button type="button" class="idx-go" id="idx-load-more">Load more homes</button>';
+    results.appendChild(host);
+    host.querySelector("button").addEventListener("click", function () {
+      shownCount += PAGE_SIZE;
+      run(false);
+    });
+    return host;
+  }
+
   function render(pack) {
+    lastPack = pack;
     var grid = $("idx-results-grid");
     var count = $("idx-count");
     var listings = (pack.listings || []).filter(function (listing) {
       return IDX.listingMatchesStatus(listing, readForm().status);
     });
-    if (count) count.textContent = listings.length + (listings.length === 1 ? " home" : " homes");
+    var visible = listings.slice(0, shownCount);
+    var more = ensureMoreButton();
+    if (count) {
+      count.textContent = listings.length + (listings.length === 1 ? " home" : " homes") +
+        (listings.length > visible.length ? " · showing " + visible.length : "");
+    }
     if (!listings.length) grid.innerHTML = '<p class="idx-empty">No listings match those filters.</p>';
-    else grid.innerHTML = listings.map(function (listing) { return IDX.cardHtml(listing); }).join("");
+    else grid.innerHTML = visible.map(function (listing) { return IDX.cardHtml(listing); }).join("");
+    if (more) more.hidden = !(listings.length > visible.length || pack.hasMore);
     IDX.placeDisclaimer(pack);
-    plot(listings);
+    plot(visible);
   }
 
-  function run() {
+  function run(reset) {
+    if (reset !== false) shownCount = PAGE_SIZE;
     var query = readForm();
     pushUrl(query);
+    query.limit = Math.max(shownCount, PAGE_SIZE);
     IDX.search(query).then(render).catch(function () {
       $("idx-results-grid").innerHTML = '<p class="idx-empty">Search could not be loaded.</p>';
       IDX.placeDisclaimer({});
@@ -119,11 +148,11 @@
     IDX.bindFilterPopover(form);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      run();
+      run(true);
     });
     ["idx-status", "idx-sort", "idx-type", "idx-beds", "idx-baths", "idx-min", "idx-max"].forEach(function (id) {
       var el = $(id);
-      if (el) el.addEventListener("change", run);
+      if (el) el.addEventListener("change", function () { run(true); });
     });
     var split = $("idx-split");
     var listBtn = $("idx-view-list");
@@ -167,7 +196,7 @@
           (phone ? "<div>" + (tel ? '<a href="' + IDX.esc(tel) + '">' + IDX.esc(phone) + "</a>" : IDX.esc(phone)) + "</div>" : "") +
           '<div class="idx-agent-banner-links"><a href="' + IDX.esc(IDX.agentSiteHref(agent)) + '">Back to ' + IDX.esc(IDX.firstName(agent)) + "'s Website</a></div></div>";
       }
-      run();
+      run(true);
     });
   }
 

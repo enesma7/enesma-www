@@ -336,6 +336,7 @@ async function lead(request, env) {
   const removeFavorite = kindRaw === "removelistingfavorite";
   const buyerId = clip(b.buyerId || b.buyer, 80);
   const alertId = clip(b.alertId || b.alert, 80);
+  const alertToken = clip(b.token, 120);
   const name = clip(b.name || b.leadName, 100) || ((favorite || removeFavorite) ? "Listing Favorite" : "");
   const firstName = clip(b.firstName, 50), lastName = clip(b.lastName, 50);
   if (!name && !firstName && !lastName) return leadJson({ ok: false, error: "name-required" }, origin, 400);
@@ -383,6 +384,7 @@ async function lead(request, env) {
     alertAgent: removeFavorite ? false : b.alertAgent !== false,
     buyerId: buyerId,
     alertId: alertId,
+    token: alertToken,
     action: removeFavorite ? "removeListingFavorite" : (favorite ? "listingFavorite" : ""),
     listing: {
       mls: clip(L.mls || L.mlsId || b.mls || b.mlsId, 30),
@@ -394,6 +396,26 @@ async function lead(request, env) {
       listOffice: clip(L.listOffice || L.listingOffice, 100)
     }
   };
+  if ((favorite || removeFavorite) && alertToken && alertId) {
+    try {
+      const crm = await tcPost(env, {
+        action: removeFavorite ? "removeListingFavorite" : "recordListingFavorite",
+        alertId: alertId,
+        buyerId: buyerId,
+        mlsId: clip(b.mlsId || b.mls || (b.listing && b.listing.mls) || "", 30),
+        token: alertToken,
+        address: clip(b.address, 200),
+        price: clip(b.price, 30),
+        listingUrl: clip(b.listingUrl, 300)
+      });
+      if (crm && crm.ok !== false && !crm.error) {
+        return leadJson({ ok: true, received: true, favorite: crm.favorite || null }, origin);
+      }
+      return leadJson({ ok: false, error: "favorite-rejected" }, origin, 400);
+    } catch (e) {
+      return leadJson({ ok: false, error: "crm-unavailable" }, origin, 502);
+    }
+  }
   let r;
   try { r = await tcSigned(env, "idxLead", payload); }
   catch (e) { return leadJson({ ok: false, error: "crm-unavailable" }, origin, 502); }

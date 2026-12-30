@@ -4,6 +4,7 @@
 */
 window.ENESMA_IDX_CONFIG = {
   idxApiBase: "https://enesma-idx.enesma.workers.dev",
+  crmFavoriteUrl: "https://script.google.com/macros/s/AKfycbzYtmzYv74D0yi0sVy-_JaLDYlNLSU795sqhREsqbGYYU1BEDR5KDAB7Du9Mm0Gp4ba/exec",
   demoDataUrl: "data/idx-demo.json",
   searchPath: "homes/",
   listingPath: "homes/listing/",

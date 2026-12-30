@@ -14,14 +14,13 @@
       var at = path.indexOf(marker);
       if (at !== -1) base = path.slice(0, at + marker.length);
       window.__ENESMA_BASE = base;
-      document.write('<script src="' + base + 'js/idx-lock.js?v=1"><\/script>');
       var css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = base + "css/site.css?v=17";
+      css.href = base + "css/site.css?v=21";
       document.head.appendChild(css);
       var idx = document.createElement("link");
       idx.rel = "stylesheet";
-      idx.href = base + "css/idx.css?v=18";
+      idx.href = base + "css/idx.css?v=20";
       document.head.appendChild(idx);
       var icon = document.createElement("link");
       icon.rel = "icon";
@@ -36,10 +35,14 @@
   <noscript>
     <nav class="noscript-nav" aria-label="Primary">
       <a href="https://www.enesmarealty.com/">Home</a>
-      <a href="https://enesma7.github.io/enesma-www/">Preview Home</a>
+      <a href="https://www.enesmarealty.com/buy/">Buy</a>
+      <a href="https://www.enesmarealty.com/sell/">Sell</a>
+      <a href="https://www.enesmarealty.com/agents/">Agents</a>
+      <a href="https://www.enesmarealty.com/contact/">Contact</a>
       <a href="https://agent.enesmarealty.com">AGENT LOGIN</a>
     </nav>
     <div class="noscript-foot">
+      <span>DRE# 02452262</span>
         <a href="mailto:info@enesmarealty.com">info@enesmarealty.com</a>
     </div>
   </noscript>
@@ -66,30 +69,67 @@
       var base = window.__ENESMA_BASE || "/";
       document.body.setAttribute("data-root", base);
       var home = document.getElementById("home-link");
-      if (home) {
-        var lockedHome = window.ENESMA_LOCK && window.ENESMA_LOCK.active && window.ENESMA_LOCK.active()
-          ? window.ENESMA_LOCK.agentHomeHref()
-          : base;
-        home.setAttribute("href", lockedHome);
-      }
+      if (home) home.setAttribute("href", base);
       function load(src, next) {
         var script = document.createElement("script");
         script.src = src;
         script.onload = next || function () {};
         document.body.appendChild(script);
       }
-      load(base + "js/agents.js?v=23", function () {
-        load(base + "js/site.js?v=18", function () {
-          load(base + "js/idx-config.js?v=5", function () {
-            load(base + "js/idx-core.js?v=20", function () {
+      try {
+        var agents = [];
+        try {
+          var cached = JSON.parse(localStorage.getItem("enesma_public_roster_v3") || "null");
+          if (cached && cached.agents && cached.agents.length) agents = cached.agents;
+        } catch (e) {}
+        if (!agents.length) {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", base + "data/roster.json", false);
+          xhr.send(null);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            var local = JSON.parse(xhr.responseText || "null");
+            if (local && local.agents && local.agents.length) agents = local.agents;
+            else if (Array.isArray(local)) agents = local;
+          }
+        }
+        var path = location.pathname || "";
+        var marker = "/enesma-www/";
+        var at = path.indexOf(marker);
+        if (at !== -1) path = path.slice(at + marker.length - 1);
+        var slugMatch = path.match(/\/agents\/([a-z0-9-]+)\/?$/i);
+        var key = "";
+        if (slugMatch && slugMatch[1].toLowerCase() !== "profile") key = slugMatch[1].toLowerCase();
+        else {
+          var stripped = String(path || "").replace(/^\/+|\/+$/g, "");
+          if (stripped && stripped.indexOf("/") === -1) key = stripped.toLowerCase().replace(/[^a-z0-9]/g, "");
+        }
+        if (key) {
+          for (var i = 0; i < agents.length; i++) {
+            var agent = agents[i] || {};
+            var slug = String(agent.slug || "").toLowerCase();
+            var nameKey = String(agent.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+            var slugKey = slug.replace(/[^a-z0-9]/g, "");
+            if (slug === key || nameKey === key || slugKey === key) {
+              document.body.setAttribute("data-agent", slug);
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+      load(base + "js/idx-lock.js?v=1", function () {
+        load(base + "js/agents.js?v=22", function () {
+        load(base + "js/site.js?v=23", function () {
+          load(base + "js/idx-config.js?v=6", function () {
+            load(base + "js/idx-core.js?v=21", function () {
               load(base + "js/idx-lead.js?v=1", function () {
-                load(base + "js/idx-agent.js?v=13", function () {
-                  load(base + "js/idx-favorite.js?v=3");
+                load(base + "js/idx-agent.js?v=14", function () {
+                  load(base + "js/idx-favorite.js?v=5");
                 });
               });
             });
           });
         });
+      });
       });
     })();
   </script>

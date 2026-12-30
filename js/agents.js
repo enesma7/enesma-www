@@ -134,12 +134,34 @@
     return root() + value;
   }
 
+  function localWebp(src) {
+    var value = String(src || "");
+    if (!value) return "";
+    if (/\/assets\/agents\/[^/?#]+\.(png|jpe?g)(\?|$)/i.test(value) || /^assets\/agents\/[^/?#]+\.(png|jpe?g)(\?|$)/i.test(value)) {
+      return value.replace(/\.(png|jpe?g)(\?|$)/i, ".webp$2");
+    }
+    if (/enesmarealty\.com\/assets\/agents\/[^/?#]+\.(png|jpe?g)(\?|$)/i.test(value)) {
+      return value.replace(/\.(png|jpe?g)(\?|$)/i, ".webp$2");
+    }
+    return value;
+  }
+
   function photoSrc(agent) {
-    var src = resolveImg(agent && agent.img);
+    var src = localWebp(resolveImg(agent && agent.img));
     if (!src) return "";
     var version = String((agent && agent.updatedAt) || "").trim();
     if (!version) return src;
     return src + (src.indexOf("?") === -1 ? "?" : "&") + "v=" + encodeURIComponent(version);
+  }
+
+  function photoFallback(agent) {
+    var src = resolveImg(agent && agent.img);
+    if (!src) return "";
+    if (/\.webp(\?|$)/i.test(src)) {
+      var jpg = src.replace(/\.webp(\?|$)/i, ".jpg$1");
+      return jpg;
+    }
+    return src;
   }
 
   var BADGE_LABELS = {
@@ -188,8 +210,10 @@
 
   function photoBlock(agent) {
     var src = photoSrc(agent);
+    var fallback = photoFallback(agent);
     var img = src
-      ? '<img src="' + esc(src) + '" width="700" height="700" alt="Portrait of ' + esc(agent.name) + '" referrerpolicy="no-referrer">'
+      ? '<img src="' + esc(src) + '" width="700" height="700" alt="Portrait of ' + esc(agent.name) + '" referrerpolicy="no-referrer"' +
+        (fallback && fallback !== src ? ' onerror="this.onerror=null;this.src=\'' + esc(fallback).replace(/'/g, "") + '\'"' : "") + ">"
       : "";
     return '<span class="agent-photo">' + img + badgeHtml(agent.badges) + "</span>";
   }
@@ -520,7 +544,7 @@
       "</section>" +
       '<section class="not-found"><div class="shell">' +
         "<p>That agent is not on the ENESMA Realty roster.</p>" +
-        '<div class="cta-wrap"><a class="cta" href="' + (window.ENESMA_LOCK && window.ENESMA_LOCK.active && window.ENESMA_LOCK.active() ? window.ENESMA_LOCK.agentHomeHref() : (root() + "agents/")) + '">' + (window.ENESMA_LOCK && window.ENESMA_LOCK.active && window.ENESMA_LOCK.active() ? "Home" : "Meet Our Agents") + "</a></div>" +
+        '<div class="cta-wrap"><a class="cta" href="' + root() + 'agents/">Meet Our Agents</a></div>' +
       "</div></section>"
     );
   }
@@ -617,9 +641,11 @@
     else fn();
   }
 
+  var FEED_MS = 12000;
+
   function loadJson(url, ms) {
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 12000) : 0
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || FEED_MS) : 0;
     return fetch(url, {
       method: "GET",
       redirect: "follow",
@@ -637,7 +663,7 @@
 
   function postJson(url) {
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : 0;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, FEED_MS) : 0;
     return fetch(url, {
       method: "POST",
       redirect: "follow",
@@ -679,15 +705,8 @@
     }).filter(Boolean).join("");
   }
 
-  function optimizePhotoUrl(value) {
-    return String(value || "").replace(
-      /(^|\/)assets\/agents\/(ana-suarez|lilia-amador)\.png(?=$|[?#])/i,
-      "$1assets/agents/$2.webp"
-    );
-  }
-
   function safeImg(value) {
-    var v = optimizePhotoUrl(String(value || "").trim());
+    var v = String(value || "").trim();
     /* Feed photos may be https URLs on Drive, googleusercontent, or this site. */
     if (/^https?:\/\//i.test(v)) return v;
     if (v.charAt(0) === "/" || /^assets\//.test(v)) return v;
@@ -794,42 +813,36 @@
     }
   }
 
-  /* Session cache is fresh for 5 minutes. A local copy stays usable for 24 hours
-     and is shown immediately while the live feed revalidates in the background.
-     The header never waits on the feed. data/roster.json is used only when the
-     feed is not configured, fails, times out, or returns no agents. */
-  var CACHE_KEY = "enesma_public_roster_v4";
-  var LEGACY_CACHE_KEY = "enesma_public_roster_v3";
+  /* First paint uses a saved feed copy when one exists, otherwise
+     data/roster.json, so agent pages and lead routing never wait on the
+     Apps Script feed. The live feed then refreshes in the background.
+     A failed or empty refresh never wipes a roster that already painted. */
+  var CACHE_KEY = "enesma_public_roster_v3";
   var CACHE_MS = 24 * 60 * 60 * 1000;
-  var FRESH_MS = 5 * 60 * 1000;
-
-  function readStore(store, key, maxAge) {
-    try {
-      var parsed = JSON.parse(store.getItem(key) || "null");
-      if (!parsed || !parsed.at || !parsed.agents || !parsed.agents.length) return null;
-      if (Date.now() - parsed.at > maxAge) return null;
-      var list = parsed.agents.map(normalizeAgent).filter(Boolean);
-      if (!list.length) return null;
-      return { at: parsed.at, list: list, slugs: parsed.slugs || [] };
-    } catch (e) {
-      return null;
-    }
-  }
+  var REFRESH_MS = 2 * 60 * 1000;
 
   function readCache() {
-    var sessionHit = null;
-    var localHit = null;
-    try { sessionHit = readStore(window.sessionStorage, CACHE_KEY, FRESH_MS); } catch (e) {}
-    try { localHit = readStore(window.localStorage, CACHE_KEY, CACHE_MS) || readStore(window.localStorage, LEGACY_CACHE_KEY, CACHE_MS); } catch (e) {}
-    if (sessionHit && localHit) return sessionHit.at >= localHit.at ? sessionHit : localHit;
-    return sessionHit || localHit;
+    var stores = [];
+    try { stores.push(window.localStorage); } catch (e) {}
+    try { stores.push(window.sessionStorage); } catch (e) {}
+    for (var i = 0; i < stores.length; i++) {
+      try {
+        var parsed = JSON.parse(stores[i].getItem(CACHE_KEY) || "null");
+        if (!parsed || !parsed.at || !parsed.agents || !parsed.agents.length) continue;
+        if (Date.now() - parsed.at > CACHE_MS) continue;
+        var list = parsed.agents.map(normalizeAgent).filter(Boolean);
+        if (!list.length) continue;
+        return { at: parsed.at, list: list, slugs: parsed.slugs || [] };
+      } catch (e) {}
+    }
+    return null;
   }
 
   function writeCache(list) {
     var slugs = Object.keys(window.ENESMA_STATIC_SLUGS || {});
     var data = JSON.stringify({ at: Date.now(), agents: list, slugs: slugs });
     try { window.localStorage.setItem(CACHE_KEY, data); } catch (e) {}
-    try { window.sessionStorage.setItem(CACHE_KEY, data); } catch (e) {}
+    try { window.sessionStorage.removeItem(CACHE_KEY); } catch (e) {}
   }
 
   function setSlugs(known) {
@@ -838,14 +851,20 @@
     window.ENESMA_STATIC_SLUGS = map;
   }
 
+  function keepPopulated(list) {
+    var current = window.ENESMA_AGENTS || [];
+    if ((!list || !list.length) && current.length) return current;
+    return list || [];
+  }
+
   function loadLocal() {
-    return loadJson(root() + "data/roster.json", 12000).then(function (data) {
-      return publish(normalizeList(data));
+    return loadJson(root() + "data/roster.json", 6000).then(function (data) {
+      return publish(keepPopulated(normalizeList(data)));
     });
   }
 
   function loadRemote(url) {
-    return loadJson(url, 12000).catch(function (err) {
+    return loadJson(url, FEED_MS).catch(function (err) {
       if (!isCors(err)) throw err;
       return postJson(url);
     }).then(function (data) {
@@ -867,38 +886,39 @@
     publish(cached.list);
   }
 
-  function refreshRoster() {
-    return loadJson(root() + "data/roster-feed.json", 12000).catch(function () {
+  var localReady = cached
+    ? Promise.resolve(window.ENESMA_AGENTS)
+    : loadLocal().catch(function () { return window.ENESMA_AGENTS || []; });
+
+  window.ENESMA_ROSTER_READY = localReady.then(function () {
+    return loadJson(root() + "data/roster-feed.json", 6000).catch(function () {
       return { feedUrl: "" };
-    }).then(function (cfg) {
-      setSlugs((cfg && cfg.staticSlugs) || []);
-      var feed = String((cfg && cfg.feedUrl) || "").trim();
-      if (cached) publish(cached.list);
-      function localFallback() {
-        return loadLocal().catch(function () { return publish([]); });
-      }
-      if (!feed || feed === localOnly) {
-        return (cached ? Promise.resolve(window.ENESMA_AGENTS) : localFallback()).then(function (r) { markFinal(); return r; });
-      }
-      var remote = loadRemote(feed).catch(localFallback);
-      if (cached) {
-        if (Date.now() - cached.at < FRESH_MS) { markFinal(); return window.ENESMA_AGENTS; }
+    });
+  }).then(function (cfg) {
+    setSlugs((cfg && cfg.staticSlugs) || []);
+    var feed = String((cfg && cfg.feedUrl) || "").trim();
+    function localFallback() {
+      if ((window.ENESMA_AGENTS || []).length) return Promise.resolve(window.ENESMA_AGENTS);
+      return loadLocal().catch(function () { return publish(keepPopulated([])); });
+    }
+    if (!feed || feed === localOnly) {
+      return localFallback().then(function (r) { markFinal(); return r; });
+    }
+    var remote = loadRemote(feed).catch(localFallback);
+    if ((window.ENESMA_AGENTS || []).length) {
+      if (cached && Date.now() - cached.at < REFRESH_MS) {
         remote.then(markFinal, markFinal);
         return window.ENESMA_AGENTS;
       }
-      /* No saved feed yet. Do not paint roster.json ahead of the live feed. */
       remote.then(markFinal, markFinal);
       return window.ENESMA_AGENTS;
-    }).catch(function () {
+    }
+    return remote.then(function (r) { markFinal(); return r; }, function () {
       markFinal();
-      return publish(cached ? cached.list : []);
+      return window.ENESMA_AGENTS;
     });
-  }
-
-  if (cached) {
-    window.ENESMA_ROSTER_READY = Promise.resolve(window.ENESMA_AGENTS);
-    refreshRoster();
-  } else {
-    window.ENESMA_ROSTER_READY = refreshRoster();
-  }
+  }).catch(function () {
+    markFinal();
+    return publish(keepPopulated(cached ? cached.list : []));
+  });
 })();
