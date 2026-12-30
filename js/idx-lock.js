@@ -411,7 +411,60 @@
     else fn();
   }
 
+  var CRM_FAVORITE_URL = "https://script.google.com/macros/s/AKfycbzYtmzYv74D0yi0sVy-_JaLDYlNLSU795sqhREsqbGYYU1BEDR5KDAB7Du9Mm0Gp4ba/exec";
+  var LANDING_KEY = "enesma_alert_landing_v1";
+  var CLICK_KEY = "enesma_alert_click_v1";
+  var STRIP_KEYS = ["ls", "alert", "buyer", "token", "favorite"];
+
+  function captureAlertLanding() {
+    var q = params();
+    var sendId = String(q.get("ls") || "").trim();
+    var alertId = String(q.get("alert") || "").trim();
+    var buyerId = String(q.get("buyer") || "").trim();
+    var token = String(q.get("token") || "").trim();
+    var favorite = q.get("favorite") === "1";
+    var mls = String(q.get("mls") || "").trim();
+    if (!sendId && !alertId && !buyerId && !token && !favorite) return;
+    try {
+      localStorage.setItem(LANDING_KEY, JSON.stringify({
+        sendId: sendId,
+        alertId: alertId,
+        buyerId: buyerId,
+        token: token,
+        favorite: favorite,
+        mls: mls,
+        agent: querySlug(),
+        at: Date.now()
+      }));
+    } catch (e) {}
+    if (sendId && token) {
+      var seen = "";
+      try { seen = sessionStorage.getItem(CLICK_KEY + ":" + sendId) || ""; } catch (e) {}
+      if (!seen) {
+        try { sessionStorage.setItem(CLICK_KEY + ":" + sendId, "1"); } catch (e) {}
+        var track = CRM_FAVORITE_URL + "?action=trackListingAlertClick&sendId=" + encodeURIComponent(sendId) + "&token=" + encodeURIComponent(token);
+        try { fetch(track, { method: "GET", credentials: "omit", keepalive: true }); } catch (e) {}
+      }
+    }
+  }
+
+  function stripAlertParams() {
+    var q = params();
+    var changed = false;
+    for (var i = 0; i < STRIP_KEYS.length; i++) {
+      if (q.has(STRIP_KEYS[i])) {
+        q.delete(STRIP_KEYS[i]);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    var next = location.pathname + (q.toString() ? "?" + q.toString() : "") + (location.hash || "");
+    try { history.replaceState(null, "", next); } catch (e) {}
+  }
+
+  captureAlertLanding();
   bootLock();
+  if (!window.__ENESMA_LOCK_REDIRECT) stripAlertParams();
 
   window.ENESMA_LOCK = {
     active: active,

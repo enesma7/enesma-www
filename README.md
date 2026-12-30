@@ -7,7 +7,7 @@ The Agent Hub is a separate product. It stays in [`enesma-agent-hub`](https://gi
 - **Custom domain:** `www.enesmarealty.com` (`CNAME` at the repo root)
 - **Pages source:** `main` branch, site root (`/`)
 - **Preview:** [https://enesma7.github.io/enesma-www/](https://enesma7.github.io/enesma-www/)
-- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=21`. `site.js` is `?v=23`. `agents.js` is `?v=22`. `js/idx-lock.js` is `?v=1`. IDX assets use `css/idx.css?v=20` and `js/idx-core.js?v=21`. Listing Alert visits use Strict Locked-Agent Mode: `?locked=1` plus the agent slug stores that agent and keeps the buyer on that agent's website, `/homes/`, and `/homes/listing/`.
+- **Stack:** static HTML, CSS, and JS. No build step. `site.css` is cache-busted with `?v=21`. `site.js` is `?v=23`. `agents.js` is `?v=22`. `js/idx-lock.js` is `?v=2`. IDX assets use `css/idx.css?v=20` and `js/idx-core.js?v=21`. Listing Alert visits use Strict Locked-Agent Mode: `?locked=1` plus the agent slug stores that agent and keeps the buyer on that agent's website, `/homes/`, and `/homes/listing/`.
 
 ## Pages
 

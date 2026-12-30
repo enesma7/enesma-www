@@ -283,7 +283,13 @@
           listingAgent: listing.listAgentFullName || "",
           listingAgentDre: listing.listAgentStateLicense || "",
           listingOffice: listing.listOfficeName || "",
-          listingUrl: window.location.href
+          listingUrl: (function () {
+            try {
+              var url = new URL(window.location.href);
+              ["ls", "alert", "buyer", "token", "favorite"].forEach(function (key) { url.searchParams.delete(key); });
+              return url.toString();
+            } catch (e) { return window.location.href; }
+          })()
         },
         sourceUrl: window.location.href,
         website: ""

@@ -115,27 +115,51 @@
       name: String(record.name || ""),
       email: String(record.email || ""),
       phone: String(record.phone || ""),
-      buyerId: String(record.buyerId || buyerRecord().buyerId || ""),
-      alertId: String(record.alertId || buyerRecord().alertId || ""),
-      token: String(record.token || buyerRecord().token || "")
+      buyerId: String(record.buyerId || ""),
+      alertId: String(record.alertId || ""),
+      token: String(record.token || "")
     });
+  }
+
+  function cleanShareUrl(href) {
+    try {
+      var url = new URL(href || location.href, location.href);
+      ["ls", "alert", "buyer", "token", "favorite"].forEach(function (key) {
+        url.searchParams.delete(key);
+      });
+      return url.toString();
+    } catch (e) {
+      return String(href || location.href);
+    }
+  }
+
+  function readLanding() {
+    return readJson(localStorage, "enesma_alert_landing_v1", null);
   }
 
   function captureUrlIdentity() {
     var q = params();
-    var buyerId = String(q.get("buyer") || "").trim();
-    var alertId = String(q.get("alert") || "").trim();
-    var token = String(q.get("token") || "").trim();
-    if (!buyerId && !alertId && !token) return;
+    var landing = readLanding();
+    var fromUrl = q.has("alert") || q.has("buyer") || q.has("token") || q.has("ls") || q.get("favorite") === "1";
+    if (!fromUrl && !landing) return;
     var prev = buyerRecord();
+    var alertId = fromUrl ? String(q.get("alert") || "").trim() : String((landing && landing.alertId) || "").trim();
+    var buyerId = fromUrl ? String(q.get("buyer") || "").trim() : String((landing && landing.buyerId) || "").trim();
+    var token = fromUrl ? String(q.get("token") || "").trim() : String((landing && landing.token) || "").trim();
+    if (!fromUrl && landing && landing.applied) return;
+    if (!alertId && !buyerId && !token && !(landing && landing.favorite)) return;
     saveBuyer({
       name: prev.name || "",
       email: prev.email || "",
       phone: prev.phone || "",
-      buyerId: buyerId || prev.buyerId || "",
-      alertId: alertId || prev.alertId || "",
-      token: token || prev.token || ""
+      buyerId: buyerId,
+      alertId: alertId,
+      token: token
     });
+    if (landing) {
+      landing.applied = true;
+      writeJson(localStorage, "enesma_alert_landing_v1", landing);
+    }
   }
 
   function alerted() {
@@ -168,7 +192,7 @@
       mlsId: btn.getAttribute("data-mls") || "",
       address: btn.getAttribute("data-address") || "",
       price: btn.getAttribute("data-price") || "",
-      listingUrl: btn.getAttribute("data-url") || location.href
+      listingUrl: cleanShareUrl(btn.getAttribute("data-url") || location.href)
     };
   }
 
@@ -217,7 +241,7 @@
       mlsId: listing.mlsId || "",
       address: listing.address || "",
       price: listing.price || "",
-      listingUrl: listing.listingUrl || location.href,
+      listingUrl: cleanShareUrl(listing.listingUrl || location.href),
       leadName: buyer.name || "",
       leadEmail: buyer.email || "",
       leadPhone: buyer.phone || "",
@@ -228,9 +252,9 @@
         mlsId: listing.mlsId || "",
         address: listing.address || "",
         listPrice: listing.price || "",
-        listingUrl: listing.listingUrl || location.href
+        listingUrl: cleanShareUrl(listing.listingUrl || location.href)
       },
-      sourceUrl: location.href,
+      sourceUrl: cleanShareUrl(location.href),
       website: ""
     };
     var token = String(payload.token || "").trim();
@@ -256,9 +280,10 @@
           catch (e) { return { ok: false, pending: true }; }
         });
       }).catch(function () {
-        return postWorkerFavorite(payload);
+        return { ok: false };
       });
     }
+    if (remove) return Promise.resolve({ ok: true, local: true });
     return postWorkerFavorite(payload);
   }
 
@@ -297,6 +322,8 @@
   function syncRemoval(listing) {
     if (!listing || !listing.mlsId) return Promise.resolve();
     clearAlerted(listing.mlsId);
+    var buyer = buyerRecord();
+    if (!buyer.token || !buyer.alertId) return Promise.resolve({ ok: true, local: true });
     return postFavorite(listing, null, true);
   }
 
@@ -377,14 +404,22 @@
   }
 
   function autoHeartFromUrl() {
-    if (params().get("favorite") !== "1") return;
-    var mls = params().get("mls") || "";
+    if (navigator.webdriver) return;
+    var landing = readLanding();
+    var wantsFavorite = params().get("favorite") === "1" || !!(landing && landing.favorite && !landing.hearted);
+    if (!wantsFavorite) return;
+    var mls = params().get("mls") || (landing && landing.mls) || "";
     var btn = mls
       ? document.querySelector('[data-fav-heart][data-mls="' + mls.replace(/"/g, "") + '"]')
       : document.querySelector("[data-fav-heart]");
     if (!btn) return;
     if (!btn) return;
     heartListing(listingFromButton(btn), true);
+    if (landing) {
+      landing.hearted = true;
+      landing.favorite = false;
+      writeJson(localStorage, "enesma_alert_landing_v1", landing);
+    }
   }
 
   function start() {
