@@ -16,11 +16,11 @@
       window.__ENESMA_BASE = base;
       var css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = base + "css/site.css?v=20";
+      css.href = base + "css/site.css?v=21";
       document.head.appendChild(css);
       var idx = document.createElement("link");
       idx.rel = "stylesheet";
-      idx.href = base + "css/idx.css?v=14";
+      idx.href = base + "css/idx.css?v=20";
       document.head.appendChild(idx);
       var icon = document.createElement("link");
       icon.rel = "icon";
@@ -116,16 +116,20 @@
           }
         }
       } catch (e) {}
-      load(base + "js/agents.js?v=22", function () {
-        load(base + "js/site.js?v=20", function () {
-          load(base + "js/idx-config.js?v=5", function () {
-            load(base + "js/idx-core.js?v=17", function () {
+      load(base + "js/idx-lock.js?v=2", function () {
+        load(base + "js/agents.js?v=22", function () {
+        load(base + "js/site.js?v=23", function () {
+          load(base + "js/idx-config.js?v=6", function () {
+            load(base + "js/idx-core.js?v=21", function () {
               load(base + "js/idx-lead.js?v=1", function () {
-                load(base + "js/idx-agent.js?v=12");
+                load(base + "js/idx-agent.js?v=14", function () {
+                  load(base + "js/idx-favorite.js?v=6");
+                });
               });
             });
           });
         });
+      });
       });
     })();
   </script>

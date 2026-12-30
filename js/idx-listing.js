@@ -5,10 +5,18 @@
 
   function $(id) { return document.getElementById(id); }
 
+  function detailHeartHtml(listing) {
+    var price = IDX.statusKey(listing) === "sold" && listing.closePrice ? listing.closePrice : listing.listPrice;
+    return (
+      '<button type="button" class="idx-heart idx-heart-detail" data-fav-heart data-mls="' + IDX.esc(listing.listingId || listing.listingKey || "") + '" data-address="' + IDX.esc(IDX.displayAddress(listing)) + '" data-price="' + IDX.esc(price != null ? price : "") + '" data-url="' + IDX.esc(window.location.href) + '" aria-pressed="false" aria-label="Save Favorite"></button>'
+    );
+  }
+
   function gallery(listing) {
     var photos = IDX.photosOf(listing);
+    var heart = detailHeartHtml(listing);
     if (!photos.length) {
-      return '<div class="idx-gallery idx-gallery-single"><div class="idx-slide-stage"><div class="idx-slide-empty"></div></div></div>';
+      return '<div class="idx-gallery idx-gallery-single"><div class="idx-slide-stage"><div class="idx-slide-empty"></div>' + heart + "</div></div>";
     }
     var slides = photos.map(function (src, i) {
       return '<div class="idx-slide' + (i === 0 ? " on" : "") + '" data-slide="' + i + '">' +
@@ -20,6 +28,7 @@
       '<div class="idx-gallery idx-gallery-single" data-gallery>' +
         '<div class="idx-slide-stage">' +
           slides +
+          heart +
           (many ? '<button type="button" class="idx-slide-btn idx-slide-prev" aria-label="Previous photo">‹</button>' : "") +
           (many ? '<button type="button" class="idx-slide-btn idx-slide-next" aria-label="Next photo">›</button>' : "") +
           (many ? '<div class="idx-slide-count" data-slide-count>1 / ' + photos.length + "</div>" : "") +
@@ -274,7 +283,13 @@
           listingAgent: listing.listAgentFullName || "",
           listingAgentDre: listing.listAgentStateLicense || "",
           listingOffice: listing.listOfficeName || "",
-          listingUrl: window.location.href
+          listingUrl: (function () {
+            try {
+              var url = new URL(window.location.href);
+              ["ls", "alert", "buyer", "token", "favorite"].forEach(function (key) { url.searchParams.delete(key); });
+              return url.toString();
+            } catch (e) { return window.location.href; }
+          })()
         },
         sourceUrl: window.location.href,
         website: ""
@@ -290,11 +305,12 @@
   function start() {
     var mls = IDX.params().get("mls") || "";
     IDX.whenRoster(function () {
+      var locked = !!(IDX.lockedRecord && IDX.lockedRecord());
       var params = IDX.params();
       var requested = String(params.get("agent") || params.get("a") || "").trim().toLowerCase();
-      var agent = requested ? IDX.findAgent(requested) : IDX.resolveAgent({ fallbackBroker: true });
+      var agent = locked ? IDX.resolveAgent() : (requested ? IDX.findAgent(requested) : IDX.resolveAgent({ fallbackBroker: true }));
       if (agent) IDX.rememberAgent(agent);
-      else agent = IDX.resolveAgent({ fallbackBroker: !requested });
+      else agent = IDX.resolveAgent({ fallbackBroker: !requested && !locked });
       IDX.listingByMls(mls).then(function (pack) {
         render(pack, agent);
       }).catch(function () {

@@ -25,6 +25,54 @@
     return root + path;
   }
 
+  function lockApi() {
+    return window.ENESMA_LOCK || null;
+  }
+
+  function locked() {
+    var api = lockApi();
+    return !!(api && api.active && api.active());
+  }
+
+  function lockedAgent() {
+    if (!locked()) return null;
+    var rec = lockApi().record() || {};
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      if (rec.slug && list[i].slug === rec.slug) return list[i];
+      var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (rec.cleanUrl && key === rec.cleanUrl) return list[i];
+    }
+    return rec.slug || rec.cleanUrl ? rec : null;
+  }
+
+  function lockedHomeHref() {
+    var api = lockApi();
+    if (api && api.agentHomeHref) return api.agentHomeHref();
+    return url("");
+  }
+
+  function lockedHomesHref() {
+    var api = lockApi();
+    if (api && api.homesHref) return api.homesHref();
+    return url("homes/");
+  }
+
+  function formatLockPhone(phone) {
+    var digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
+    if (digits.length === 10) return "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6);
+    return String(phone || "");
+  }
+
+  function lockTelHref(phone) {
+    var digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
+    if (digits.length === 10) return "tel:+1" + digits;
+    if (digits) return "tel:+" + digits;
+    return "";
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -60,6 +108,27 @@
   }
 
   function headerHtml() {
+    var page = (document.body && document.body.getAttribute("data-page")) || "";
+    if (locked()) {
+      var home = lockedHomeHref();
+      var homes = lockedHomesHref();
+      var agent = lockedAgent();
+      var label = (agent && agent.name) ? agent.name : "Home";
+      return (
+        '<header class="top">' +
+          '<a class="brand" href="' + home + '" aria-label="' + esc(label) + '">' +
+            '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
+          "</a>" +
+          '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">' +
+            "<span></span><span></span><span></span>" +
+          "</button>" +
+          '<nav id="site-nav" class="nav" aria-label="Primary">' +
+            '<a href="' + home + '"' + (page === "agents" ? ' aria-current="page"' : "") + ">Home</a>" +
+            '<a href="' + homes + '"' + (page === "homes" ? ' aria-current="page"' : "") + ">Homes</a>" +
+          "</nav>" +
+        "</header>"
+      );
+    }
     if (isAgentWebsite()) {
       return (
         '<header class="top top-agent">' +
@@ -67,7 +136,6 @@
         "</header>"
       );
     }
-    var page = (document.body && document.body.getAttribute("data-page")) || "";
     var links = NAV.map(function (item) { return navItem(item, page); }).join("");
     return (
       '<header class="top">' +
@@ -220,6 +288,41 @@
   }
 
   function footerHtml() {
+    if (locked()) {
+      var agent = lockedAgent() || {};
+      var home = lockedHomeHref();
+      var name = agent.name || "";
+      var phone = agent.phone ? formatLockPhone(agent.phone) : "";
+      var tel = agent.phone ? lockTelHref(agent.phone) : "";
+      var email = agent.email || "";
+      var dre = agent.dre ? String(agent.dre).replace(/\D/g, "") : "";
+      return (
+        '<footer class="site-footer site-footer-agent">' +
+          '<div class="foot foot-agent">' +
+            '<div class="foot-brand">' +
+              '<a class="brand" href="' + home + '" aria-label="' + esc(name || "Home") + '">' +
+                '<img src="' + url("assets/logo-white.webp") + '" alt="" width="1600" height="369">' +
+              "</a>" +
+              '<p class="tag">Underpromise &amp; Overdeliver</p>' +
+              '<div class="eho">' +
+                '<img src="' + url("assets/eho-white.png") + '" alt="Equal Housing Opportunity" width="421" height="446">' +
+                "<span>DRE# 02452262</span>" +
+              "</div>" +
+            "</div>" +
+            "<div>" +
+              "<h2>Contact</h2>" +
+              "<ul>" +
+                (name ? "<li>" + esc(name) + "</li>" : "") +
+                (dre ? "<li>DRE# " + esc(dre) + "</li>" : "") +
+                (phone ? "<li>" + (tel ? '<a href="' + esc(tel) + '">' + esc(phone) + "</a>" : esc(phone)) + "</li>" : "") +
+                (email ? '<li><a href="mailto:' + esc(email) + '">' + esc(email) + "</a></li>" : "") +
+              "</ul>" +
+            "</div>" +
+          "</div>" +
+          '<p class="legal">© 2026 ENESMA Realty. All rights reserved.</p>' +
+        "</footer>"
+      );
+    }
     if (isAgentWebsite()) {
       return (
         '<footer class="site-footer site-footer-agent">' +
@@ -510,12 +613,14 @@
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
-    v.preload = "auto";
+    if (!v.getAttribute("poster")) v.setAttribute("poster", url("assets/hero/hero-01-poster.webp"));
+    if (v.preload !== "auto" || v.closest(".hero-videos")) {
+      v.preload = "none";
+      v.setAttribute("preload", "none");
+    }
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    v.setAttribute("preload", "auto");
-    v.removeAttribute("poster");
   }
 
   function watchGesture(v) {
@@ -1024,9 +1129,23 @@
   }
 
   function boot() {
+    if (window.__ENESMA_LOCK_REDIRECT) return;
     paintChrome();
     ensureDisclaimer();
     ensureSeo();
+  }
+
+  function refreshLockedChrome() {
+    if (!locked() || window.__ENESMA_LOCK_REDIRECT) return;
+    paintChrome();
+    var agent = lockedAgent();
+    var home = lockedHomeHref();
+    var brands = document.querySelectorAll("a.brand");
+    for (var i = 0; i < brands.length; i++) {
+      brands[i].setAttribute("href", home);
+      if (agent && agent.name) brands[i].setAttribute("aria-label", agent.name);
+    }
+    if (lockApi() && lockApi().guardDom) lockApi().guardDom(document);
   }
 
   function refreshAgentMenu() {
@@ -1035,9 +1154,14 @@
   }
   window.addEventListener("enesma-roster", function () {
     refreshAgentMenu();
-    if (isAgentWebsite()) paintChrome();
+    if (locked()) refreshLockedChrome();
+    else if (isAgentWebsite()) paintChrome();
   });
-  window.addEventListener("enesma-agent-site", paintChrome);
+  window.addEventListener("enesma-agent-site", function () {
+    if (locked()) refreshLockedChrome();
+    else paintChrome();
+  });
+  window.addEventListener("enesma-lock", refreshLockedChrome);
 
   function whenDomReady(fn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);

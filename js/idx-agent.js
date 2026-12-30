@@ -70,7 +70,11 @@
     ["q", "minPrice", "maxPrice", "beds", "baths", "type", "status", "sort"].forEach(function (key) {
       if (query[key]) q.set(key, query[key]);
     });
-    if (agent && agent.slug) q.set("a", agent.slug);
+    if (agent && agent.slug) q.set("agent", agent.slug);
+    if (IDX.lockedRecord && IDX.lockedRecord()) {
+      q.set("locked", "1");
+      if (!q.get("view")) q.set("view", "list");
+    }
     var path = (IDX.cfg && IDX.cfg.searchPath) || "homes/";
     var s = q.toString();
     return IDX.root() + path + (s ? "?" + s : "");
@@ -256,7 +260,9 @@
 
   function soldHref(listing, agent) {
     var mls = (listing && (listing.mlsId || listing.listingId)) || "";
-    return IDX.root() + "homes/listing/?mls=" + encodeURIComponent(mls) + "&agent=" + encodeURIComponent(agent.slug);
+    var href = IDX.root() + "homes/listing/?mls=" + encodeURIComponent(mls) + "&agent=" + encodeURIComponent(agent.slug);
+    if (IDX.lockedRecord && IDX.lockedRecord()) href += "&locked=1";
+    return href;
   }
 
   function sortSold(list) {
@@ -354,9 +360,12 @@
     var street = listing.address || "";
     var city = [listing.city, listing.state, listing.postalCode].filter(Boolean).join(", ");
     var when = soldWhen(listing.closeDate);
+    var soldMls = listing.mlsId || listing.listingId || "";
+    var soldUrl = soldHref(listing, agent);
     return (
       '<article class="idx-card idx-card-sold idx-card-compact">' +
-        '<a class="idx-card-link" href="' + IDX.esc(soldHref(listing, agent)) + '">' +
+        '<button type="button" class="idx-heart" data-fav-heart data-mls="' + IDX.esc(soldMls) + '" data-address="' + IDX.esc(street + (city ? ", " + city : "")) + '" data-price="' + IDX.esc(listing.closePrice != null ? listing.closePrice : "") + '" data-url="' + IDX.esc(soldUrl) + '" aria-pressed="false" aria-label="Save Favorite"></button>' +
+        '<a class="idx-card-link" href="' + IDX.esc(soldUrl) + '">' +
           '<div class="idx-ph">' +
             (photo ? '<img src="' + IDX.esc(photo) + '" alt="" loading="lazy" decoding="async">' : "") +
             '<span class="idx-pill idx-pill-sold-gold">SOLD</span>' +

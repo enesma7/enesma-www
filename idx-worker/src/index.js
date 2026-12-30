@@ -331,7 +331,13 @@ async function lead(request, env) {
   const agentId = clip(b.agentId, 40);
   if (!agentSlug && !agentId && b.office !== true) return leadJson({ ok: false, error: "agent-required" }, origin, 400);
 
-  const name = clip(b.name || b.leadName, 100);
+  const kindRaw = clip(b.type || b.inquiryType || b.kind || b.action, 40).toLowerCase().replace(/_/g, "");
+  const favorite = kindRaw === "listingfavorite";
+  const removeFavorite = kindRaw === "removelistingfavorite";
+  const buyerId = clip(b.buyerId || b.buyer, 80);
+  const alertId = clip(b.alertId || b.alert, 80);
+  const alertToken = clip(b.token, 120);
+  const name = clip(b.name || b.leadName, 100) || ((favorite || removeFavorite) ? "Listing Favorite" : "");
   const firstName = clip(b.firstName, 50), lastName = clip(b.lastName, 50);
   if (!name && !firstName && !lastName) return leadJson({ ok: false, error: "name-required" }, origin, 400);
   const phoneIn = b.phone || b.leadPhone;
@@ -339,7 +345,7 @@ async function lead(request, env) {
   if (phoneIn && !phone) return leadJson({ ok: false, error: "phone-invalid" }, origin, 400);
   const email = clip(b.email || b.leadEmail, 120).toLowerCase();
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return leadJson({ ok: false, error: "email-invalid" }, origin, 400);
-  if (!phone && !email) return leadJson({ ok: false, error: "contact-required" }, origin, 400);
+  if (!phone && !email && !((favorite || removeFavorite) && (buyerId || alertId || removeFavorite))) return leadJson({ ok: false, error: "contact-required" }, origin, 400);
   // Accept explicit consent, or an omitted consent (the live agent-site form requires the
   // consent checkbox before it submits). Reject only an explicit consent: false.
   if (b.consent === false || b.consent === "false") {
@@ -348,10 +354,19 @@ async function lead(request, env) {
 
   const L = b.listing && typeof b.listing === "object" ? b.listing
     : (b.property && typeof b.property === "object" ? b.property : {});
-  const kindMap = { tour_request: "tour", property_question: "question", agent_contact: "contact" };
-  const kindIn = clip(b.kind || b.inquiryType || "question", 30).toLowerCase();
-  const kind = kindMap[kindIn] || kindIn;
+  const kindMap = { tour_request: "tour", property_question: "question", agent_contact: "contact", listing_favorite: "listing_favorite", remove_listing_favorite: "remove_listing_favorite", removelistingfavorite: "remove_listing_favorite" };
+  const kindIn = clip(b.kind || b.type || b.inquiryType || b.action || "question", 40).toLowerCase();
+  const kind = kindMap[kindIn] || kindMap[kindIn.replace(/_/g, "")] || kindIn;
   let message = clip(b.message, 2000);
+  if (favorite || removeFavorite) {
+    message = clip([
+      removeFavorite ? "Remove Listing Favorite" : "Listing Favorite",
+      buyerId ? "Buyer: " + buyerId : "",
+      alertId ? "Alert: " + alertId : "",
+      b.mlsId ? "MLS#: " + clip(b.mlsId, 30) : "",
+      b.listingUrl ? clip(b.listingUrl, 300) : ""
+    ].filter(Boolean).join("\n"), 2000);
+  }
   const preferredTime = clip(b.preferredTime, 120);
   if (preferredTime) message = clip((message ? message + "\n" : "") + "Preferred time: " + preferredTime, 2200);
   const payload = {
@@ -359,22 +374,48 @@ async function lead(request, env) {
     fallbackToOwner: b.office === true || agentSlug === "office",
     leadRef: clip(b.leadRef, 60) || crypto.randomUUID(),
     name, firstName, lastName, phone, email,
-    kind: clip(kind, 20),
+    kind: clip(kind, 40),
     intent: clip(b.intent || "buying", 30),
     message,
     preferredContact: clip(b.preferredContact, 40),
     pageUrl: clip(b.pageUrl || b.sourceUrl, 300),
     consent: true,
+    notifyAgent: removeFavorite ? false : b.notifyAgent !== false,
+    alertAgent: removeFavorite ? false : b.alertAgent !== false,
+    buyerId: buyerId,
+    alertId: alertId,
+    token: alertToken,
+    action: removeFavorite ? "removeListingFavorite" : (favorite ? "listingFavorite" : ""),
     listing: {
-      mls: clip(L.mls || L.mlsId || b.mls, 30),
-      address: clip([L.address, L.city && !String(L.address || "").includes(L.city) ? L.city : "", L.postalCode && !String(L.address || "").includes(L.postalCode) ? L.postalCode : ""].filter(Boolean).join(", "), 200),
-      price: clip(L.price != null && L.price !== "" ? L.price : L.listPrice, 30),
+      mls: clip(L.mls || L.mlsId || b.mls || b.mlsId, 30),
+      address: clip(b.address || [L.address, L.city && !String(L.address || "").includes(L.city) ? L.city : "", L.postalCode && !String(L.address || "").includes(L.postalCode) ? L.postalCode : ""].filter(Boolean).join(", "), 200),
+      price: clip(b.price != null && b.price !== "" ? b.price : (L.price != null && L.price !== "" ? L.price : L.listPrice), 30),
       status: clip(L.status, 40),
       listAgent: clip(L.listAgent || L.listingAgent, 80),
       listAgentDre: clip(L.listAgentDre || L.listingAgentDre, 20),
       listOffice: clip(L.listOffice || L.listingOffice, 100)
     }
   };
+  if ((favorite || removeFavorite) && alertToken && alertId) {
+    try {
+      const crm = await tcPost(env, {
+        action: removeFavorite ? "removeListingFavorite" : "recordListingFavorite",
+        alertId: alertId,
+        buyerId: buyerId,
+        mlsId: clip(b.mlsId || b.mls || (b.listing && b.listing.mls) || "", 30),
+        token: alertToken,
+        address: clip(b.address, 200),
+        price: clip(b.price, 30),
+        listingUrl: clip(b.listingUrl, 300)
+      });
+      if (crm && crm.ok !== false && !crm.error) {
+        return leadJson({ ok: true, received: true, favorite: crm.favorite || null }, origin);
+      }
+      return leadJson({ ok: false, error: "favorite-rejected" }, origin, 400);
+    } catch (e) {
+      return leadJson({ ok: false, error: "crm-unavailable" }, origin, 502);
+    }
+  }
   let r;
   try { r = await tcSigned(env, "idxLead", payload); }
   catch (e) { return leadJson({ ok: false, error: "crm-unavailable" }, origin, 502); }
@@ -532,6 +573,36 @@ async function agentListings(url, env, origin) {
    are excluded. Each deal counts once (ListingKey / ListingId) for volume and deals;
    sides counts a dual (both sides) deal as 2. Edge-cached for 6 hours. */
 const PRODUCTION_TTL = 6 * 60 * 60;
+const ROSTER_FEED = "https://script.google.com/macros/s/AKfycbzYtmzYv74D0yi0sVy-_JaLDYlNLSU795sqhREsqbGYYU1BEDR5KDAB7Du9Mm0Gp4ba/exec?action=publicAgents";
+const ROSTER_TTL = 5 * 60;
+
+async function publicRoster(origin) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request("https://enesma-idx.enesma.workers.dev/roster", { method: "GET" });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const headers = new Headers(hit.headers);
+      Object.entries(corsHeaders(origin)).forEach(([key, value]) => headers.set(key, value));
+      headers.set("X-Cache", "HIT");
+      return new Response(hit.body, { status: hit.status, headers });
+    }
+  }
+  const upstream = await fetch(ROSTER_FEED, { redirect: "follow" });
+  const body = await upstream.text();
+  const ok = upstream.ok && body;
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": ok ? "public, max-age=" + ROSTER_TTL : "no-store",
+    "X-Cache": "MISS",
+    ...corsHeaders(origin)
+  };
+  const response = new Response(body || JSON.stringify({ ok: false }), { status: ok ? 200 : 502, headers });
+  if (cache && ok) {
+    try { await cache.put(cacheKey, response.clone()); } catch (e) {}
+  }
+  return response;
+}
 function productionWindowStart(now) {
   // Use the Pacific calendar date so the window matches the brokerage's day.
   const pt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
@@ -648,6 +719,10 @@ export default {
     if (url.pathname === "/agent-production") {
       if (request.method !== "GET") return json({ error: "method" }, origin, 405);
       return agentProduction(request, url, env, origin);
+    }
+    if (url.pathname === "/roster") {
+      if (request.method !== "GET") return json({ error: "method" }, origin, 405);
+      return publicRoster(origin);
     }
     if (url.pathname === "/agent-sold") {
       if (request.method !== "GET") return json({ error: "method" }, origin, 405);

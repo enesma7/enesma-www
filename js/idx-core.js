@@ -56,7 +56,28 @@
     window.ENESMA_ACTIVE_AGENT = null;
   }
 
+  function lockedRecord() {
+    var api = window.ENESMA_LOCK;
+    if (api && api.active && api.active()) return api.record();
+    return null;
+  }
+
+  function lockedSlug() {
+    var rec = lockedRecord();
+    if (!rec) return "";
+    if (slugOk(rec.slug)) return rec.slug;
+    var clean = String(rec.cleanUrl || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (clean && key === clean) return list[i].slug;
+    }
+    return "";
+  }
+
   function agentScope() {
+    var locked = lockedSlug();
+    if (locked) return locked;
     var body = document.body;
     var fromBody = body && (body.getAttribute("data-idx-agent") || body.getAttribute("data-agent"));
     var q = params();
@@ -67,8 +88,41 @@
     return slug;
   }
 
+  function lockedAgentFallback() {
+    var rec = lockedRecord();
+    if (!rec) return null;
+    var found = rec.slug ? findAgent(rec.slug) : null;
+    if (found) return found;
+    var clean = String(rec.cleanUrl || rec.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    var list = window.ENESMA_AGENTS || [];
+    for (var i = 0; i < list.length; i++) {
+      var key = String(list[i].name || list[i].slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (clean && key === clean) return list[i];
+    }
+    if (!rec.slug && !clean) return null;
+    var slug = rec.slug || clean;
+    var name = String(rec.slug || "").split("-").filter(Boolean).map(function (part) {
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join(" ") || clean;
+    return {
+      id: rec.id || "",
+      slug: slug,
+      name: name,
+      email: "",
+      phone: "",
+      dre: "",
+      img: "",
+      role: ""
+    };
+  }
+
   function resolveAgent(options) {
     options = options || {};
+    if (lockedRecord()) {
+      var lockedAgent = lockedAgentFallback();
+      if (lockedAgent) rememberAgent(lockedAgent);
+      return lockedAgent;
+    }
     var slug = agentScope();
     var agent = slug ? findAgent(slug) : null;
     if (!agent && options.fallbackBroker) agent = findAgent("enrique-esparza");
@@ -77,11 +131,14 @@
   }
 
   function agentSiteHref(agent) {
-    if (!agent) return root() + "agents/";
-    if (agent.pageHref) return root() + agent.pageHref;
-    var key = String(agent.name || agent.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (key) return root() + key + "/";
-    return root() + "agents/";
+    var href = root() + "agents/";
+    if (agent && agent.pageHref) href = root() + agent.pageHref;
+    else if (agent) {
+      var key = String(agent.name || agent.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (key) href = root() + key + "/";
+    }
+    if (lockedRecord()) href += (href.indexOf("?") === -1 ? "?" : "&") + "locked=1";
+    return href;
   }
 
   function findAgent(slug) {
@@ -268,6 +325,7 @@
     if (mls) q.set("mls", mls);
     var agent = (extra && extra.agent) || agentScope();
     if (agent) q.set("agent", agent);
+    if (lockedRecord()) q.set("locked", "1");
     return root() + (cfg.listingPath || "homes/listing/") + "?" + q.toString();
   }
 
@@ -275,6 +333,7 @@
     var q = query instanceof URLSearchParams ? query : new URLSearchParams(query || "");
     var agent = agentScope();
     if (agent && !q.get("agent")) q.set("agent", agent);
+    if (lockedRecord()) q.set("locked", "1");
     var s = q.toString();
     return root() + (cfg.searchPath || "homes/") + (s ? "?" + s : "");
   }
@@ -315,10 +374,14 @@
     return String(text || "").replace(/\b0*2452262\b/g, "").replace(/\s{2,}/g, " ").trim();
   }
 
-  function attributionHtml(listing) {
+  function attributionLabel(listing) {
     var agent = stripOfficeDre(listingAgentName(listing));
     var office = stripOfficeDre(listingOfficeName(listing));
-    var label = isInHouseListing(listing) ? (agent || office) : (office || agent);
+    return isInHouseListing(listing) ? (agent || office) : (office || agent);
+  }
+
+  function attributionHtml(listing) {
+    var label = attributionLabel(listing);
     if (!label) return "";
     return (
       '<div class="idx-attr">' +
@@ -328,19 +391,7 @@
   }
 
   function detailAttributionHtml(listing) {
-    var agent = stripOfficeDre(listingAgentName(listing));
-    var office = stripOfficeDre(listingOfficeName(listing));
-    var contact = stripOfficeDre(listingContactInfo(listing));
-    var lines = [];
-    if (agent) lines.push('<div class="idx-attr-line">Listed by ' + esc(agent) + "</div>");
-    else if (office) lines.push('<div class="idx-attr-line">Listed by ' + esc(office) + "</div>");
-    if (office && agent) lines.push('<div class="idx-attr-line">' + esc(office) + "</div>");
-    if (contact && contact !== office && contact !== agent) {
-      lines.push('<div class="idx-attr-line">' + esc(contact) + "</div>");
-    }
-    lines.push('<div class="idx-attr-line">Advertised by ENESMA Realty</div>');
-    if (!lines.length) return "";
-    return '<div class="idx-attr">' + lines.join("") + "</div>";
+    return attributionHtml(listing);
   }
 
   function disclaimerHtml(meta) {
@@ -411,8 +462,10 @@
     var baths = listing.bathroomsTotalDecimal != null ? listing.bathroomsTotalDecimal : listing.bathroomsTotalInteger;
     var sqft = listing.livingArea;
     var compact = !!opts.compact;
+    var mls = (listing && (listing.listingId || listing.listingKey)) || "";
     return (
       '<article class="idx-card' + (compact ? " idx-card-compact" : "") + '">' +
+        '<button type="button" class="idx-heart" data-fav-heart data-mls="' + esc(mls) + '" data-address="' + esc(displayAddress(listing)) + '" data-price="' + esc(listing.listPrice != null ? listing.listPrice : "") + '" data-url="' + esc(href) + '" aria-pressed="false" aria-label="Save Favorite"></button>' +
         '<a class="idx-card-link" href="' + esc(href) + '">' +
           '<div class="idx-ph">' +
             (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : "") +
@@ -692,7 +745,8 @@
       status: p.get("status") || "",
       sort: p.get("sort") || "newest",
       agent: p.get("agent") || agentScope(),
-      view: p.get("view") || ""
+      view: p.get("view") || "",
+      locked: p.get("locked") || (lockedRecord() ? "1" : "")
     };
   }
 
@@ -953,6 +1007,8 @@
     esc: esc,
     params: params,
     agentScope: agentScope,
+    lockedRecord: lockedRecord,
+    lockedAgentFallback: lockedAgentFallback,
     findAgent: findAgent,
     firstName: firstName,
     formatPhone: formatPhone,
@@ -980,6 +1036,7 @@
     listingHref: listingHref,
     searchHref: searchHref,
     formatWhen: formatWhen,
+    attributionLabel: attributionLabel,
     attributionHtml: attributionHtml,
     detailAttributionHtml: detailAttributionHtml,
     disclaimerHtml: disclaimerHtml,
